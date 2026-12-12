@@ -1,0 +1,59 @@
+
+[
+  {
+    "id": "line_1",
+    "name": "1号线",
+    "color": "#E60012",
+    "status": "operational",
+    "stationIds": [
+      "xilang",
+      "kengkou",
+      "huadiwan",
+      "fangcun",
+      "huangsha",
+      "changshou_lu",
+      "chen_clan_academy",
+      "ximenkou",
+      "gongyuanqian",
+      "nongjiang_suo",
+      "martyrs_park",
+      "dongshankou",
+      "yangji",
+      "tiyu_xilu",
+      "tiyu_zhongxin",
+      "guangzhou_east"
+    ]
+  },
+  {
+    "id": "line_2",
+    "name": "2号线",
+    "color": "#0066CC",
+    "status": "operational",
+    "stationIds": [
+      "jiahewanggang",
+      "huangbian",
+      "jiangxia",
+      "xiaogang",
+      "baiyun_culture_square",
+      "baiyun_park",
+      "feixiang_park",
+      "sanyuanli",
+      "guangzhou_railway_station",
+      "yuexiu_park",
+      "jiniantang",
+      "gongyuanqian",
+      "haizhu_guangchang",
+      "shiergong",
+      "jiangnanxi",
+      "changgang",
+      "jiangtai_lu",
+      "dongxiao_nan",
+      "nanzhou",
+      "luoxi",
+      "nanpu",
+      "huijiang",
+      "shibi",
+      "guangzhou_south"
+    ]
+  }
+]
