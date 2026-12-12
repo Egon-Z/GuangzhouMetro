@@ -219,10 +219,6 @@ function renderMetroMap(stations, layout, line, append = false) {
         line.color
     );
 
-    if (!append) {
-        metroMap.replaceChildren();
-    }
-
     if (stations.length === 0) {
         updateStatistics(0);
         return;
@@ -469,6 +465,7 @@ async function initializeApp() {
         allLines = await readJson(linesResponse, "lines.json");
         allStations = await readJson(stationsResponse, "stations.json");
         allLayouts = await readJson(layoutsResponse, "layouts.json");
+        renderStationRecords();
 
         if (!Array.isArray(allLines) || allLines.length === 0) {
             throw new Error("lines.json 中没有有效的线路数据。");
@@ -757,6 +754,7 @@ function renderSelectedLine(stationMap) {
         return station;
     });
 
+    currentStations = orderedStations;
     renderMetroMap(orderedStations, layout, line);
 
 
@@ -825,6 +823,12 @@ function renderAllLines(stationMap) {
     updateStatistics(currentStations.length);
 }
 initializeApp();
+metroMap.addEventListener("wheel", handleMapWheel, { passive: false });
+metroMap.addEventListener("pointerdown", startMapDrag);
+metroMap.addEventListener("pointermove", moveMap);
+metroMap.addEventListener("pointerup", endMapDrag);
+metroMap.addEventListener("pointercancel", endMapDrag);
+metroMap.addEventListener("lostpointercapture", endMapDrag);
 // 保存日期和备注
 saveRecordButton.addEventListener("click", () => {
     if (!editingStation) return;
