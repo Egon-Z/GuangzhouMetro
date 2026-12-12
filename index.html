@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>广州地铁打卡地图</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <header>
+        <h1>广州地铁打卡地图</h1>
+        <p>记录你走过的每一站</p>
+    </header>
+
+    <main>
+        <section class="summary">
+            <h2>我的打卡进度</h2>
+
+            <p>已打卡：<span id="visited-count">0</span> 站</p>
+            <p>当前线路总站数：<span id="total-count">0</span> 站</p>
+            <p>当前线路完成率：<span id="completion-rate">0%</span></p>
+
+            <h3>各线路打卡进度</h3>
+            <div id="line-statistics"></div>
+        </section>
+
+        <section>
+            <!-- 当前线路标题：随线路选择自动更新 -->
+            <h2 id="current-line-title">1 号线</h2>
+            <p class="hint">点击线路图中的站点即可标记或取消打卡。</p>
+
+
+
+            <div class="line-selector">
+                <label for="display-mode">显示模式：</label>
+                <select id="display-mode">
+                    <option value="all" selected>全部线路</option>
+                    <option value="single">单线路</option>
+                </select>
+
+                <label for="line-select">选择地铁线路：</label>
+                <select id="line-select">
+                    <option value="line_1">1号线</option>
+                </select>
+            </div>
+
+
+            <div class="map-container">
+                <svg id="metro-map"></svg>
+            </div>
+            
+            <!-- 可折叠的打卡记录 -->
+            <details class="record-section">
+                <summary>
+                    <span>我的打卡记录</span>
+                    <span class="record-hint">点击展开 / 收起</span>
+                </summary>
+
+                <div id="station-record-list"></div>
+            </details>
+
+            <div id="station-list" class="station-list" hidden></div>
+            <!-- 站点打卡记录编辑窗口 -->
+            <dialog id="station-record-dialog">
+                <h3 id="record-station-name">站点记录</h3>
+
+                <label for="record-date">打卡日期：</label>
+                <input type="date" id="record-date">
+
+                <label for="record-note">备注：</label>
+                <textarea id="record-note" rows="4" placeholder="记录这次到访的情况……"></textarea>
+
+                <div class="record-actions">
+                    <button type="button" id="save-record">保存</button>
+                    <button type="button" id="cancel-visit">取消打卡</button>
+                    <button type="button" id="close-record">关闭</button>
+                </div>
+            </dialog>
+        </section>
+    </main>
+
+    <script src="app.js"></script>
+</body>
+
+</html>
