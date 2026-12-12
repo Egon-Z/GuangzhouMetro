@@ -1,0 +1,480 @@
+/* 1. 全局基础样式 */
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: "Microsoft YaHei", sans-serif;
+    background-color: #f4f6f9;
+    color: #263238;
+}
+
+/* 2. 顶部标题区域 */
+header {
+    background-color: #c8102e;
+    color: white;
+    text-align: center;
+    padding: 28px 16px;
+}
+
+header h1 {
+    margin: 0 0 8px;
+    font-size: 28px;
+}
+
+header p {
+    margin: 0;
+    opacity: 0.9;
+}
+
+/* 3. 页面主体 */
+main {
+    width: min(900px, 92%);
+    margin: 24px auto;
+}
+
+/* 4. 统计区域 */
+.summary {
+    background-color: white;
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 24px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.summary h2 {
+    margin-top: 0;
+}
+
+.summary p {
+    margin: 10px 0;
+}
+
+/* 5. 车站列表区域 */
+.station-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 12px;
+}
+
+.station {
+    background-color: white;
+    border: 2px solid #d9dfe7;
+    border-radius: 10px;
+    padding: 14px 10px;
+    text-align: center;
+    cursor: pointer;
+    font-size: 15px;
+    transition: background-color 0.2s, border-color 0.2s;
+}
+
+.station:hover {
+    border-color: #c8102e;
+}
+
+/* 6. 已打卡的车站 */
+.station.visited {
+    background-color: #e4f5e9;
+    border-color: #239b56;
+    color: #176b3a;
+}
+
+/* 7. 提示文字 */
+.hint {
+    color: #65717d;
+    font-size: 14px;
+    margin-bottom: 16px;
+}
+
+/* 8. 手机屏幕适配 */
+@media (max-width: 480px) {
+    header h1 {
+        font-size: 23px;
+    }
+
+    .station-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* 线路图统一参数 */
+:root {
+    --line-1-color: #e60012;
+    --station-fill: #ffffff;
+    --station-label-color: #263238;
+    --station-visited-fill: #239b56;
+    --station-visited-border: #176b3a;
+    --station-focus-color: #1565c0;
+}
+
+/* 线路图容器 */
+.map-container {
+    width: 100%;
+    overflow: hidden;
+    position: relative;
+    background-color: white;
+    border-radius: 12px;
+    padding: 12px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+/* SVG 线路图 */
+#metro-map {
+    display: block;
+    width: 100%;
+    min-width: 680px;
+    height: auto;
+}
+
+
+/* 地铁线路 */
+.metro-line {
+    fill: none;
+    stroke-width: 4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* 站点圆圈 */
+.station-marker {
+    fill: var(--station-fill);
+    stroke: var(--current-line-color, var(--line-1-color));
+    stroke-width: 2.5;
+    cursor: pointer;
+    transition: fill 0.2s ease, stroke 0.2s ease;
+}
+
+/* 鼠标悬停 */
+.station-group:hover .station-marker {
+    stroke-width: 3.5;
+}
+
+/* 键盘聚焦 */
+.station-group:focus-visible {
+    outline: none;
+}
+
+.station-group:focus-visible .station-marker {
+    stroke: #222;
+    stroke-width: 3.5;
+}
+
+/* 站名 */
+.station-label {
+    fill: var(--station-label-color);
+    font-size: 13px;
+    font-family: "Microsoft YaHei", sans-serif;
+    font-weight: 500;
+    text-anchor: middle;
+    dominant-baseline: auto;
+    paint-order: stroke;
+    stroke: var(--map-background, #ffffff);
+    stroke-width: 3px;
+    stroke-linejoin: round;
+    pointer-events: none;
+}
+
+
+
+/* 鼠标悬停：橙色 */
+.station-group:hover .station-marker:not(.visited) {
+    fill: orange;
+    stroke: #d97706;
+    stroke-width: 3.5;
+}
+
+/* 键盘聚焦：同样显示橙色 */
+.station-group:focus-visible .station-marker:not(.visited) {
+    fill: orange;
+    stroke: #d97706;
+    stroke-width: 3.5;
+}
+
+/* 已打卡：绿色 */
+.station-marker.visited {
+    fill: #22c55e;
+    stroke: #15803d;
+    stroke-width: 2.5;
+}
+
+/* 已打卡站点悬停：仍然保持绿色，只加粗边框 */
+.station-group:hover .station-marker.visited {
+    fill: #22c55e;
+    stroke: #166534;
+    stroke-width: 3.5;
+}
+
+/* 站点与站名之间的连接线 */
+.station-connector {
+    stroke: #8b949e;
+    stroke-width: 1.2;
+    stroke-linecap: round;
+    pointer-events: none;
+}
+
+/* ==============================
+   线路选择区域
+   控制线路选择菜单的整体布局
+   ============================== */
+.line-selector {
+    display: flex;
+    /* 标签和下拉菜单横向排列 */
+    align-items: center;
+    /* 垂直方向居中 */
+    gap: 12px;
+    /* 标签与菜单之间的间距 */
+    margin-bottom: 16px;
+    /* 与下方地图保持距离 */
+    padding: 14px 16px;
+    /* 容器内部留白 */
+    background-color: white;
+    /* 白色背景 */
+    border-radius: 12px;
+    /* 圆角 */
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    /* 轻微阴影 */
+}
+
+/* 线路选择文字 */
+.line-selector label {
+    font-size: 14px;
+    /* 文字大小 */
+    font-weight: 600;
+    /* 字体加粗 */
+}
+
+/* 线路下拉选择框 */
+#line-select {
+    flex: 1;
+    /* 在可用空间内伸展 */
+    max-width: 240px;
+    /* 限制最大宽度 */
+    padding: 9px 12px;
+    /* 菜单内部留白 */
+    border: 1px solid #d9dfe7;
+    /* 浅灰色边框 */
+    border-radius: 8px;
+    /* 圆角 */
+    background-color: white;
+    /* 白色背景 */
+    color: #263238;
+    /* 深灰色文字 */
+    font-size: 14px;
+    /* 文字大小 */
+}
+
+/* 键盘操作时，突出显示当前选择框 */
+#line-select:focus-visible {
+    outline: 2px solid #1565c0;
+    /* 蓝色聚焦轮廓 */
+    outline-offset: 2px;
+    /* 轮廓与控件之间留出间距 */
+}
+
+/* 各线路统计区域 */
+#line-statistics {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    margin-top: 16px;
+}
+
+.line-stat-row {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.line-stat-info {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    font-size: 14px;
+}
+
+.line-stat-info span:first-child {
+    font-weight: 600;
+}
+
+.line-stat-info span:last-child {
+    color: #666;
+}
+
+.line-progress-bar {
+    width: 100%;
+    height: 9px;
+    background-color: #e8e8e8;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.line-progress-fill {
+    height: 100%;
+    border-radius: 10px;
+    transition: width 0.3s ease;
+}
+
+/* 站点记录编辑窗口 */
+#station-record-dialog {
+    width: min(400px, 85%);
+    border: none;
+    border-radius: 12px;
+    padding: 24px;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
+}
+
+#station-record-dialog::backdrop {
+    background: rgba(0, 0, 0, 0.45);
+}
+
+#station-record-dialog h3 {
+    margin-top: 0;
+    margin-bottom: 20px;
+}
+
+#station-record-dialog label {
+    display: block;
+    margin: 14px 0 6px;
+    font-weight: 600;
+}
+
+#station-record-dialog input,
+#station-record-dialog textarea {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 9px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font: inherit;
+}
+
+#station-record-dialog textarea {
+    resize: vertical;
+}
+
+.record-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 20px;
+}
+
+.record-actions button {
+    padding: 8px 12px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+#save-record {
+    color: white;
+    background: #16834a;
+}
+
+#cancel-visit {
+    color: white;
+    background: #d9534f;
+}
+
+#close-record {
+    background: #e8e8e8;
+}
+
+/* 站点历史记录 */
+#station-record-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 16px;
+}
+
+.station-record-item {
+    padding: 14px;
+    border: 1px solid #e5e5e5;
+    border-radius: 8px;
+    background: #fff;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.station-record-item:hover {
+    background-color: #fff7ed;
+}
+
+.station-record-name {
+    font-weight: 600;
+    margin-bottom: 6px;
+}
+
+.station-record-date {
+    color: #666;
+    font-size: 13px;
+    margin-bottom: 6px;
+}
+
+.station-record-note {
+    color: #444;
+    font-size: 14px;
+    white-space: pre-wrap;
+}
+
+.station-record-empty {
+    color: #888;
+    font-size: 14px;
+}
+
+/* 可折叠打卡记录 */
+.record-section {
+    margin: 24px 0;
+    padding: 16px;
+    background: #fff;
+    border: 1px solid #e5e5e5;
+    border-radius: 10px;
+}
+
+.record-section summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    font-weight: 600;
+    list-style: none;
+}
+
+.record-section summary::-webkit-details-marker {
+    display: none;
+}
+
+.record-section summary::after {
+    content: "＋";
+    font-size: 18px;
+    color: #666;
+}
+
+.record-section[open] summary::after {
+    content: "－";
+}
+
+.record-hint {
+    margin-left: auto;
+    margin-right: 12px;
+    font-size: 12px;
+    color: #999;
+    font-weight: normal;
+}
+
+#station-record-list {
+    margin-top: 16px;
+}
+/* 地铁地图交互 */
+#metro-map {
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+}
+
+#metro-map:active {
+    cursor: grabbing;
+}
