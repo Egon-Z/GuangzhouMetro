@@ -14,7 +14,11 @@
 
 ## 运行
 
-项目使用原生 HTML、CSS 和 JavaScript，没有构建步骤，但需要通过本地 HTTP 服务打开。**不要直接双击 `index.html`**：浏览器通常会阻止 `file://` 页面读取 `data/*.json`，地图会显示 `Failed to fetch`。
+项目使用原生 HTML、CSS 和 JavaScript，没有构建步骤。在 Windows 上，**双击 `start.cmd`** 即可生成并打开本地预览。每次启动都会读取最新的代码和线路数据；生成的 `.local/preview.html` 仅供本机使用，不会进入 Git。
+
+**不要直接双击 `index.html`**：浏览器通常会阻止 `file://` 页面读取 `data/*.json`，地图会显示 `Failed to fetch`。
+
+如果不使用 Windows 启动脚本，也可以通过本地 HTTP 服务打开：
 
 在项目目录启动任意静态文件服务，例如已安装 Python 时：
 
@@ -32,6 +36,8 @@ GuangzhouMetro/
 ├── index.html          页面结构
 ├── style.css           页面样式
 ├── app.js              地图绘制、交互与本地存储
+├── start.cmd           Windows 一键启动入口
+├── start.ps1           生成本地预览的脚本
 └── data/
     ├── lines.json      线路、颜色和站点顺序
     ├── stations.json   站点名称与 ID
