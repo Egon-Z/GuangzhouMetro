@@ -1,0 +1,412 @@
+{
+    "line_1": {
+        "viewBox": "0 0 1000 500",
+        "stations": {
+            "xilang": {
+                "x": 70,
+                "y": 370,
+                "labelPosition": "bottom"
+            },
+            "kengkou": {
+                "x": 130,
+                "y": 370,
+                "labelPosition": "top"
+            },
+            "huadiwan": {
+                "x": 190,
+                "y": 370,
+                "labelPosition": "bottom"
+            },
+            "fangcun": {
+                "x": 250,
+                "y": 370,
+                "labelPosition": "top"
+            },
+            "huangsha": {
+                "x": 310,
+                "y": 370,
+                "labelPosition": "bottom"
+            },
+            "changshou_lu": {
+                "x": 370,
+                "y": 340,
+                "labelPosition": "top"
+            },
+            "chen_clan_academy": {
+                "x": 430,
+                "y": 310,
+                "labelPosition": "bottom"
+            },
+            "ximenkou": {
+                "x": 490,
+                "y": 280,
+                "labelPosition": "top"
+            },
+            "gongyuanqian": {
+                "x": 550,
+                "y": 280,
+                "labelPosition": "bottom"
+            },
+            "nongjiang_suo": {
+                "x": 610,
+                "y": 280,
+                "labelPosition": "top"
+            },
+            "martyrs_park": {
+                "x": 670,
+                "y": 280,
+                "labelPosition": "bottom"
+            },
+            "dongshankou": {
+                "x": 730,
+                "y": 300,
+                "labelPosition": "top"
+            },
+            "yangji": {
+                "x": 790,
+                "y": 320,
+                "labelPosition": "bottom"
+            },
+            "tiyu_xilu": {
+                "x": 850,
+                "y": 340,
+                "labelPosition": "top"
+            },
+            "tiyu_zhongxin": {
+                "x": 910,
+                "y": 360,
+                "labelPosition": "bottom"
+            },
+            "guangzhou_east": {
+                "x": 970,
+                "y": 380,
+                "labelPosition": "top"
+            }
+        }
+    },
+    "line_2": {
+        "viewBox": "0 0 1000 500",
+        "stations": {
+            "jiahewanggang": {
+                "x": 100,
+                "y": 70,
+                "labelPosition": "top"
+            },
+            "huangbian": {
+                "x": 180,
+                "y": 70,
+                "labelPosition": "bottom"
+            },
+            "jiangxia": {
+                "x": 260,
+                "y": 70,
+                "labelPosition": "top"
+            },
+            "xiaogang": {
+                "x": 340,
+                "y": 70,
+                "labelPosition": "bottom"
+            },
+            "baiyun_culture_square": {
+                "x": 420,
+                "y": 70,
+                "labelPosition": "top"
+            },
+            "baiyun_park": {
+                "x": 500,
+                "y": 70,
+                "labelPosition": "bottom"
+            },
+            "feixiang_park": {
+                "x": 580,
+                "y": 70,
+                "labelPosition": "top"
+            },
+            "sanyuanli": {
+                "x": 660,
+                "y": 70,
+                "labelPosition": "bottom"
+            },
+            "guangzhou_railway_station": {
+                "x": 740,
+                "y": 70,
+                "labelPosition": "top"
+            },
+            "yuexiu_park": {
+                "x": 820,
+                "y": 70,
+                "labelPosition": "bottom"
+            },
+            "jiniantang": {
+                "x": 900,
+                "y": 70,
+                "labelPosition": "top"
+            },
+            "gongyuanqian": {
+                "x": 900,
+                "y": 150,
+                "labelPosition": "right"
+            },
+            "haizhu_guangchang": {
+                "x": 900,
+                "y": 230,
+                "labelPosition": "top"
+            },
+            "shiergong": {
+                "x": 820,
+                "y": 300,
+                "labelPosition": "bottom"
+            },
+            "jiangnanxi": {
+                "x": 740,
+                "y": 350,
+                "labelPosition": "top"
+            },
+            "changgang": {
+                "x": 660,
+                "y": 390,
+                "labelPosition": "bottom"
+            },
+            "jiangtai_lu": {
+                "x": 580,
+                "y": 420,
+                "labelPosition": "top"
+            },
+            "dongxiao_nan": {
+                "x": 500,
+                "y": 420,
+                "labelPosition": "bottom"
+            },
+            "nanzhou": {
+                "x": 420,
+                "y": 420,
+                "labelPosition": "top"
+            },
+            "luoxi": {
+                "x": 340,
+                "y": 420,
+                "labelPosition": "bottom"
+            },
+            "nanpu": {
+                "x": 260,
+                "y": 420,
+                "labelPosition": "top"
+            },
+            "huijiang": {
+                "x": 180,
+                "y": 420,
+                "labelPosition": "bottom"
+            },
+            "shibi": {
+                "x": 100,
+                "y": 420,
+                "labelPosition": "top"
+            },
+            "guangzhou_south": {
+                "x": 50,
+                "y": 350,
+                "labelPosition": "bottom"
+            }
+        }
+    },
+    "all": {
+        "viewBox": "0 0 1200 800",
+        "stations": {
+            "xilang": {
+                "x": 100,
+                "y": 420,
+                "labelPosition": "bottom"
+            },
+            "kengkou": {
+                "x": 160,
+                "y": 420,
+                "labelPosition": "top"
+            },
+            "huadiwan": {
+                "x": 220,
+                "y": 420,
+                "labelPosition": "bottom"
+            },
+            "fangcun": {
+                "x": 280,
+                "y": 420,
+                "labelPosition": "top"
+            },
+            "huangsha": {
+                "x": 340,
+                "y": 420,
+                "labelPosition": "bottom"
+            },
+            "changshou_lu": {
+                "x": 400,
+                "y": 420,
+                "labelPosition": "top"
+            },
+            "chen_clan_academy": {
+                "x": 460,
+                "y": 420,
+                "labelPosition": "bottom"
+            },
+            "ximenkou": {
+                "x": 520,
+                "y": 420,
+                "labelPosition": "top"
+            },
+            "gongyuanqian": {
+                "x": 580,
+                "y": 420,
+                "labelPosition": "top"
+            },
+            "nongjiang_suo": {
+                "x": 640,
+                "y": 420,
+                "labelPosition": "bottom"
+            },
+            "martyrs_park": {
+                "x": 700,
+                "y": 420,
+                "labelPosition": "top"
+            },
+            "dongshankou": {
+                "x": 760,
+                "y": 420,
+                "labelPosition": "bottom"
+            },
+            "yangji": {
+                "x": 820,
+                "y": 420,
+                "labelPosition": "top"
+            },
+            "tiyu_xilu": {
+                "x": 880,
+                "y": 420,
+                "labelPosition": "bottom"
+            },
+            "tiyu_zhongxin": {
+                "x": 940,
+                "y": 420,
+                "labelPosition": "top"
+            },
+            "guangzhou_east": {
+                "x": 1000,
+                "y": 420,
+                "labelPosition": "bottom"
+            },
+            "jiahewanggang": {
+                "x": 580,
+                "y": 100,
+                "labelPosition": "top"
+            },
+            "huangbian": {
+                "x": 580,
+                "y": 160,
+                "labelPosition": "left"
+            },
+            "jiangxia": {
+                "x": 580,
+                "y": 220,
+                "labelPosition": "right"
+            },
+            "xiaogang": {
+                "x": 580,
+                "y": 280,
+                "labelPosition": "left"
+            },
+            "baiyun_culture_square": {
+                "x": 580,
+                "y": 340,
+                "labelPosition": "right"
+            },
+            "baiyun_park": {
+                "x": 580,
+                "y": 480,
+                "labelPosition": "left"
+            },
+            "feixiang_park": {
+                "x": 580,
+                "y": 540,
+                "labelPosition": "right"
+            },
+            "sanyuanli": {
+                "x": 580,
+                "y": 600,
+                "labelPosition": "left"
+            },
+            "guangzhou_railway_station": {
+                "x": 580,
+                "y": 660,
+                "labelPosition": "right"
+            },
+            "yuexiu_park": {
+                "x": 580,
+                "y": 720,
+                "labelPosition": "left"
+            },
+            "jiniantang": {
+                "x": 580,
+                "y": 780,
+                "labelPosition": "right"
+            },
+            "haizhu_guangchang": {
+                "x": 580,
+                "y": 360,
+                "labelPosition": "bottom"
+            },
+            "shiergong": {
+                "x": 520,
+                "y": 360,
+                "labelPosition": "top"
+            },
+            "jiangnanxi": {
+                "x": 460,
+                "y": 360,
+                "labelPosition": "bottom"
+            },
+            "changgang": {
+                "x": 400,
+                "y": 360,
+                "labelPosition": "top"
+            },
+            "jiangtai_lu": {
+                "x": 340,
+                "y": 360,
+                "labelPosition": "bottom"
+            },
+            "dongxiao_nan": {
+                "x": 280,
+                "y": 360,
+                "labelPosition": "top"
+            },
+            "nanzhou": {
+                "x": 220,
+                "y": 360,
+                "labelPosition": "bottom"
+            },
+            "luoxi": {
+                "x": 160,
+                "y": 360,
+                "labelPosition": "top"
+            },
+            "nanpu": {
+                "x": 100,
+                "y": 360,
+                "labelPosition": "bottom"
+            },
+            "huijiang": {
+                "x": 100,
+                "y": 300,
+                "labelPosition": "left"
+            },
+            "shibi": {
+                "x": 100,
+                "y": 240,
+                "labelPosition": "right"
+            },
+            "guangzhou_south": {
+                "x": 100,
+                "y": 180,
+                "labelPosition": "left"
+            }
+        }
+    }
+}
