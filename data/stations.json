@@ -1,0 +1,198 @@
+
+[
+  {
+    "id": "xilang",
+    "name": "西塱",
+    "lineIds": ["line_1"]
+  },
+  {
+    "id": "kengkou",
+    "name": "坑口",
+    "lineIds": ["line_1"]
+  },
+  {
+    "id": "huadiwan",
+    "name": "花地湾",
+    "lineIds": ["line_1"]
+  },
+  {
+    "id": "fangcun",
+    "name": "芳村",
+    "lineIds": ["line_1"]
+  },
+  {
+    "id": "huangsha",
+    "name": "黄沙",
+    "lineIds": ["line_1"]
+  },
+  {
+    "id": "changshou_lu",
+    "name": "长寿路",
+    "lineIds": ["line_1"]
+  },
+  {
+    "id": "chen_clan_academy",
+    "name": "陈家祠",
+    "lineIds": ["line_1"]
+  },
+  {
+    "id": "ximenkou",
+    "name": "西门口",
+    "lineIds": ["line_1"]
+  },
+  {
+    "id": "gongyuanqian",
+    "name": "公园前",
+    "lineIds": ["line_1", "line_2"]
+  },
+  {
+    "id": "nongjiang_suo",
+    "name": "农讲所",
+    "lineIds": ["line_1"]
+  },
+  {
+    "id": "martyrs_park",
+    "name": "烈士陵园",
+    "lineIds": ["line_1"]
+  },
+  {
+    "id": "dongshankou",
+    "name": "东山口",
+    "lineIds": ["line_1"]
+  },
+  {
+    "id": "yangji",
+    "name": "杨箕",
+    "lineIds": ["line_1"]
+  },
+  {
+    "id": "tiyu_xilu",
+    "name": "体育西路",
+    "lineIds": ["line_1"]
+  },
+  {
+    "id": "tiyu_zhongxin",
+    "name": "体育中心",
+    "lineIds": ["line_1"]
+  },
+  {
+    "id": "guangzhou_east",
+    "name": "广州东站",
+    "lineIds": ["line_1"]
+  },
+  {
+    "id": "jiahewanggang",
+    "name": "嘉禾望岗",
+    "lineIds": ["line_2"]
+  },
+  {
+    "id": "huangbian",
+    "name": "黄边",
+    "lineIds": ["line_2"]
+  },
+  {
+    "id": "jiangxia",
+    "name": "江夏",
+    "lineIds": ["line_2"]
+  },
+  {
+    "id": "xiaogang",
+    "name": "萧岗",
+    "lineIds": ["line_2"]
+  },
+  {
+    "id": "baiyun_culture_square",
+    "name": "白云文化广场",
+    "lineIds": ["line_2"]
+  },
+  {
+    "id": "baiyun_park",
+    "name": "白云公园",
+    "lineIds": ["line_2"]
+  },
+  {
+    "id": "feixiang_park",
+    "name": "飞翔公园",
+    "lineIds": ["line_2"]
+  },
+  {
+    "id": "sanyuanli",
+    "name": "三元里",
+    "lineIds": ["line_2"]
+  },
+  {
+    "id": "guangzhou_railway_station",
+    "name": "广州火车站",
+    "lineIds": ["line_2"]
+  },
+  {
+    "id": "yuexiu_park",
+    "name": "越秀公园",
+    "lineIds": ["line_2"]
+  },
+  {
+    "id": "jiniantang",
+    "name": "纪念堂",
+    "lineIds": ["line_2"]
+  },
+  {
+    "id": "haizhu_guangchang",
+    "name": "海珠广场",
+    "lineIds": ["line_2"]
+  },
+  {
+    "id": "shiergong",
+    "name": "市二宫",
+    "lineIds": ["line_2"]
+  },
+  {
+    "id": "jiangnanxi",
+    "name": "江南西",
+    "lineIds": ["line_2"]
+  },
+  {
+    "id": "changgang",
+    "name": "昌岗",
+    "lineIds": ["line_2"]
+  },
+  {
+    "id": "jiangtai_lu",
+    "name": "江泰路",
+    "lineIds": ["line_2"]
+  },
+  {
+    "id": "dongxiao_nan",
+    "name": "东晓南",
+    "lineIds": ["line_2"]
+  },
+  {
+    "id": "nanzhou",
+    "name": "南洲",
+    "lineIds": ["line_2"]
+  },
+  {
+    "id": "luoxi",
+    "name": "洛溪",
+    "lineIds": ["line_2"]
+  },
+  {
+    "id": "nanpu",
+    "name": "南浦",
+    "lineIds": ["line_2"]
+  },
+  {
+    "id": "huijiang",
+    "name": "会江",
+    "lineIds": ["line_2"]
+  },
+  {
+    "id": "shibi",
+    "name": "石壁",
+    "lineIds": ["line_2"]
+  },
+  {
+    "id": "guangzhou_south",
+    "name": "广州南站",
+    "lineIds": ["line_2"]
+  }
+]
