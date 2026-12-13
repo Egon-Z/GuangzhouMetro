@@ -14,6 +14,9 @@ test('默认总览每个换乘站只绘制一次，总数统计去重', async ()
     assert.equal(Number(app.get('total-count').textContent), data['./data/stations.json'].length);
     assert.equal(app.get('current-line-title').textContent, '全部线路');
     assert.equal(app.get('line-select').disabled, true);
+    const box = app.get('metro-map').viewBox.baseVal;
+    const width = parseFloat(app.get('metro-map').style.width);
+    assert.ok(width <= 876 && width * box.height / box.width <= 576.001, 'initial whole map fits both dimensions');
 });
 test('默认显示5条进度，展开全部，更新后保持状态，再收起', async () => {
     const app = await createApp();
@@ -198,7 +201,10 @@ test('本地存储JSON损坏时以空记录启动', async () => {
 test('恢复全图、清晰站名和缩放按钮修改画布尺寸', async () => {
     const app = await createApp(); await app.get('map-fit').click();
     const fit = parseFloat(app.get('metro-map').style.width);
-    assert.equal(fit, 876);
+    const box = app.get('metro-map').viewBox.baseVal;
+    assert.equal(fit, Math.min(876, 576 * box.width / box.height));
+    assert.ok(fit <= 876);
+    assert.ok(fit * box.height / box.width <= 576.001);
     await app.get('map-zoom-in').click(); assert.ok(parseFloat(app.get('metro-map').style.width) > fit);
     await app.get('map-zoom-out').click(); assert.equal(parseFloat(app.get('metro-map').style.width), fit);
     await app.get('map-readable').click();

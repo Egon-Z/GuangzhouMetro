@@ -127,6 +127,7 @@ main {
 #metro-map {
     display: block;
     width: 100%;
+    margin-inline: auto;
     min-width: 1100px;
     height: auto;
 }
@@ -135,6 +136,7 @@ main {
 /* 地铁线路 */
 .metro-line {
     fill: none;
+    vector-effect: non-scaling-stroke;
     stroke-width: 4;
     stroke-linecap: round;
     stroke-linejoin: round;

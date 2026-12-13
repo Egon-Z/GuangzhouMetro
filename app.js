@@ -479,7 +479,8 @@ function renderMetroMap(stations, layout, line, append = false, drawnStations = 
         d: pathData,
         fill: "none",
         stroke: "white",
-        "stroke-width": 10,
+        "stroke-width": 8,
+        "vector-effect": "non-scaling-stroke",
         "stroke-linecap": "round",
         "stroke-linejoin": "round",
         "pointer-events": "none"
@@ -996,6 +997,7 @@ function renderAllLines(stationMap) {
     metroMap.setAttribute("viewBox", layout.viewBox);
     placeStationLabels();
 
+    fitMap();
     updateStatistics(currentStations.length);
 }
 initializeApp();
@@ -1097,13 +1099,25 @@ function resizeMap(width) {
 document.getElementById("map-zoom-in").addEventListener("click", () =>
     resizeMap(Math.min(10000, metroMap.getBoundingClientRect().width * 1.25)));
 document.getElementById("map-zoom-out").addEventListener("click", () =>
-    resizeMap(Math.max(metroMap.parentElement.clientWidth - 24, metroMap.getBoundingClientRect().width / 1.25)));
+    resizeMap(Math.max(getFitMapWidth(), metroMap.getBoundingClientRect().width / 1.25)));
 document.getElementById("map-fit").addEventListener("click", () => {
-    resizeMap(metroMap.parentElement.clientWidth - 24);
-    metroMap.parentElement.scrollTo(0, 0);
+    fitMap();
 });
 document.getElementById("map-readable").addEventListener("click", () =>
     resizeMap(metroMap.viewBox.baseVal.width));
+
+function getFitMapWidth() {
+    const container = metroMap.parentElement;
+    const box = metroMap.viewBox.baseVal;
+    const availableWidth = Math.max(1, container.clientWidth - 24);
+    const availableHeight = Math.max(240, Math.min(600, (globalThis.innerHeight || 960) * 0.65) - 24);
+    return Math.min(availableWidth, availableHeight * box.width / box.height);
+}
+
+function fitMap() {
+    resizeMap(getFitMapWidth());
+    metroMap.parentElement.scrollTo(0, 0);
+}
 
 document.getElementById("station-search").addEventListener("submit", event => {
     event.preventDefault();
