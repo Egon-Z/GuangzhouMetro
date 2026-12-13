@@ -64,7 +64,17 @@ class Element {
     scrollIntoView() { this.scrolledIntoView = true; }
     scrollTo(x, y) { this.scrollLeft = x; this.scrollTop = y; }
     setPointerCapture() {}
-    getBoundingClientRect() { return { left: 0, top: 0, width: parseFloat(this.style.width) || 900, height: 600 }; }
+    getBoundingClientRect() {
+        if (this.tagName !== 'svg') return { left: 0, top: 0, width: this.clientWidth, height: this.clientHeight };
+        const container = this.parentElement;
+        const width = parseFloat(this.style.width) || 900;
+        return {
+            left: 12 + Math.max(0, (container.clientWidth - 24 - width) / 2) - container.scrollLeft,
+            top: 12 - container.scrollTop,
+            width,
+            height: width * this.viewBox.baseVal.height / this.viewBox.baseVal.width
+        };
+    }
     getBBox() {
         const width = [...this.textContent].length * 15;
         const anchor = this.getAttribute('text-anchor');

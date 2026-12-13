@@ -212,9 +212,72 @@ test('恢复全图、清晰站名和缩放按钮修改画布尺寸', async () =>
 });
 test('普通滚轮滚动页面，Ctrl滚轮才阻止默认行为并缩放地图', async () => {
     const app = await createApp();
+    const before = app.get('metro-map').getBoundingClientRect().width;
     const normal = await app.get('metro-map').fire('wheel', { deltaY: -100, ctrlKey: false });
     assert.equal(normal.defaultPrevented, undefined);
     const modified = await app.get('metro-map').fire('wheel', { deltaY: -100, ctrlKey: true, clientX: 300, clientY: 200 });
     assert.equal(modified.defaultPrevented, true);
-    assert.match(app.get('metro-map').querySelector('.map-layer').getAttribute('transform'), /scale\(1\.15\)/);
+    assert.equal(app.get('metro-map').getBoundingClientRect().width, before * 1.25);
+    assert.match(app.get('metro-map').querySelector('.map-layer').getAttribute('transform'), /scale\(1\)/);
+});
+
+test('滚轮超过原来3倍限制仍可继续放大，随后按钮可连续衔接', async () => {
+    const app = await createApp(), svg = app.get('metro-map');
+    const initial = svg.getBoundingClientRect().width;
+    for (let i = 0; i < 7; i++) await svg.fire('wheel', { ctrlKey: true, deltaY: -100, clientX: 450, clientY: 300 });
+    const wheelWidth = svg.getBoundingClientRect().width;
+    assert.ok(wheelWidth > initial * 3);
+    await app.get('map-zoom-in').click();
+    assert.equal(svg.getBoundingClientRect().width, wheelWidth * 1.25);
+    await svg.fire('wheel', { ctrlKey: true, deltaY: 100, clientX: 450, clientY: 300 });
+    assert.ok(Math.abs(svg.getBoundingClientRect().width - wheelWidth) < 0.00001);
+});
+
+test('按钮与滚轮共用上下限，达到上限后两者均可立即反向缩放', async () => {
+    const app = await createApp(), svg = app.get('metro-map');
+    const minimum = svg.getBoundingClientRect().width;
+    const maximum = svg.viewBox.baseVal.width * 3;
+    for (let i = 0; i < 60; i++) await svg.fire('wheel', { ctrlKey: true, deltaY: -100, clientX: 450, clientY: 300 });
+    assert.equal(svg.getBoundingClientRect().width, maximum);
+    await app.get('map-zoom-in').click();
+    assert.equal(svg.getBoundingClientRect().width, maximum);
+    await app.get('map-zoom-out').click();
+    assert.equal(svg.getBoundingClientRect().width, maximum / 1.25);
+    for (let i = 0; i < 60; i++) await app.get('map-zoom-out').click();
+    assert.equal(svg.getBoundingClientRect().width, minimum);
+    await svg.fire('wheel', { ctrlKey: true, deltaY: 100, clientX: 450, clientY: 300 });
+    assert.equal(svg.getBoundingClientRect().width, minimum);
+    await svg.fire('wheel', { ctrlKey: true, deltaY: -100, clientX: 450, clientY: 300 });
+    assert.equal(svg.getBoundingClientRect().width, minimum * 1.25);
+});
+
+test('滚轮缩放保持鼠标下的地图点，按钮缩放保持视口中心', async () => {
+    const app = await createApp(), svg = app.get('metro-map'), container = svg.parentElement;
+    await app.get('map-readable').click();
+    container.scrollLeft = 300; container.scrollTop = 400;
+    const point = (x, y) => {
+        const rect = svg.getBoundingClientRect();
+        return [(x - rect.left) / rect.width, (y - rect.top) / rect.height];
+    };
+    const before = point(250, 350);
+    await svg.fire('wheel', { ctrlKey: true, deltaY: -100, clientX: 250, clientY: 350 });
+    point(250, 350).forEach((v, i) => assert.ok(Math.abs(v - before[i]) < 1e-8));
+    const center = point(container.clientWidth / 2, container.clientHeight / 2);
+    await app.get('map-zoom-in').click();
+    point(container.clientWidth / 2, container.clientHeight / 2)
+        .forEach((v, i) => assert.ok(Math.abs(v - center[i]) < 1e-8));
+});
+
+test('零垂直滚轮量不触发缩放，恢复全图后滚轮和按钮仍可继续使用', async () => {
+    const app = await createApp(), svg = app.get('metro-map');
+    const initial = svg.getBoundingClientRect().width;
+    await svg.fire('wheel', { ctrlKey: true, deltaY: 0, clientX: 200, clientY: 200 });
+    assert.equal(svg.getBoundingClientRect().width, initial);
+    await app.get('map-readable').click(); await app.get('map-fit').click();
+    assert.equal(svg.getBoundingClientRect().width, initial);
+    assert.equal(svg.parentElement.scrollLeft, 0);
+    assert.equal(svg.parentElement.scrollTop, 0);
+    await app.get('map-zoom-in').click();
+    await svg.fire('wheel', { ctrlKey: true, deltaY: -100, clientX: 450, clientY: 300 });
+    assert.ok(Math.abs(svg.getBoundingClientRect().width - initial * 1.25 * 1.25) < 1e-8);
 });

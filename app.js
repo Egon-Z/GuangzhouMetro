@@ -41,8 +41,8 @@ let mapScale = 1;
 let mapTranslateX = 0;
 let mapTranslateY = 0;
 
-const MIN_SCALE = 0.5;
-const MAX_SCALE = 3;
+const ZOOM_FACTOR = 1.25;
+const MAX_READABLE_ZOOM = 3;
 
 // 读取站点详细记录
 function loadStationRecords() {
@@ -763,30 +763,10 @@ function getSvgPoint(event) {
 // 鼠标滚轮缩放
 function handleMapWheel(event) {
     // 普通滚轮留给页面滚动；按住 Ctrl 时才缩放地图。
-    if (!event.ctrlKey || !mapLayer) return;
+    if (!event.ctrlKey || !mapLayer || event.deltaY === 0) return;
     event.preventDefault();
-
-    const mousePoint = getSvgPoint(event);
-
-    // 找到鼠标对应的地图原始坐标
-    const originalX = (mousePoint.x - mapTranslateX) / mapScale;
-    const originalY = (mousePoint.y - mapTranslateY) / mapScale;
-
-    // 滚轮向上放大，向下缩小
-    const zoomFactor = event.deltaY < 0 ? 1.15 : 1 / 1.15;
-
-    const newScale = Math.max(
-        MIN_SCALE,
-        Math.min(MAX_SCALE, mapScale * zoomFactor)
-    );
-
-    // 保持鼠标指向的地图位置不变
-    mapTranslateX = mousePoint.x - originalX * newScale;
-    mapTranslateY = mousePoint.y - originalY * newScale;
-
-    mapScale = newScale;
-
-    updateMapTransform();
+    zoomMap(event.deltaY < 0 ? ZOOM_FACTOR : 1 / ZOOM_FACTOR,
+        { x: event.clientX, y: event.clientY });
 }
 // 地图拖动状态
 let isDraggingMap = false;
@@ -1081,25 +1061,34 @@ function focusStation(id) {
     group?.focus({ preventScroll: true });
 }
 
-function resizeMap(width) {
+function resizeMap(width, anchor) {
     const container = metroMap.parentElement;
-    const oldWidth = metroMap.getBoundingClientRect().width;
-    const ratio = width / oldWidth;
-    const centerX = container.scrollLeft + container.clientWidth / 2;
-    const centerY = container.scrollTop + container.clientHeight / 2;
-    mapScale = 1;
-    mapTranslateX = 0;
-    mapTranslateY = 0;
-    updateMapTransform();
+    const rect = metroMap.getBoundingClientRect();
+    const containerRect = container.getBoundingClientRect();
+    const targetWidth = Math.max(getFitMapWidth(), Math.min(
+        Math.max(getFitMapWidth(), metroMap.viewBox.baseVal.width * MAX_READABLE_ZOOM), width));
+    const ratio = targetWidth / rect.width;
+    const point = anchor || {
+        x: containerRect.left + container.clientWidth / 2,
+        y: containerRect.top + container.clientHeight / 2
+    };
+    const localX = point.x - rect.left;
+    const localY = point.y - rect.top;
     metroMap.style.minWidth = "0";
-    metroMap.style.width = `${width}px`;
-    container.scrollLeft = Math.max(0, centerX * ratio - container.clientWidth / 2);
-    container.scrollTop = Math.max(0, centerY * ratio - container.clientHeight / 2);
+    metroMap.style.width = `${targetWidth}px`;
+    const newRect = metroMap.getBoundingClientRect();
+    container.scrollLeft = Math.max(0, container.scrollLeft + newRect.left + localX * ratio - point.x);
+    container.scrollTop = Math.max(0, container.scrollTop + newRect.top + localY * ratio - point.y);
+}
+
+function zoomMap(factor, anchor) {
+    if (!mapLayer) return;
+    resizeMap(metroMap.getBoundingClientRect().width * factor, anchor);
 }
 document.getElementById("map-zoom-in").addEventListener("click", () =>
-    resizeMap(Math.min(10000, metroMap.getBoundingClientRect().width * 1.25)));
+    zoomMap(ZOOM_FACTOR));
 document.getElementById("map-zoom-out").addEventListener("click", () =>
-    resizeMap(Math.max(getFitMapWidth(), metroMap.getBoundingClientRect().width / 1.25)));
+    zoomMap(1 / ZOOM_FACTOR));
 document.getElementById("map-fit").addEventListener("click", () => {
     fitMap();
 });
@@ -1115,6 +1104,10 @@ function getFitMapWidth() {
 }
 
 function fitMap() {
+    mapScale = 1;
+    mapTranslateX = 0;
+    mapTranslateY = 0;
+    updateMapTransform();
     resizeMap(getFitMapWidth());
     metroMap.parentElement.scrollTo(0, 0);
 }
