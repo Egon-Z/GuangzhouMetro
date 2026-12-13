@@ -241,8 +241,8 @@ function placeStationLabels() {
             height: 18
         };
     });
-    const directions = ["top", "bottom", "left", "right"];
-    const distances = [24, 32, 40, 52, 64, 80, 104, 136, 176, 232, 304, 400];
+    const directions = ["top", "bottom", "left", "right", "top-left", "top-right", "bottom-left", "bottom-right"];
+    const distances = [36, 44, 52, 64, 80, 104, 136, 176, 232, 304, 400];
     const gap = 6;
 
     function overlaps(a, b) {
@@ -272,7 +272,17 @@ function placeStationLabels() {
                 let lineX2 = x;
                 let lineY2 = y;
 
-                if (direction === "top") {
+                if (direction.includes("-")) {
+                    const left = direction.endsWith("left");
+                    const above = direction.startsWith("top");
+                    labelX = x + (left ? -distance : distance);
+                    labelY = y + (above ? -distance : distance + 5);
+                    anchor = left ? "end" : "start";
+                    lineX1 = x + (left ? -8 : 8);
+                    lineY1 = y + (above ? -8 : 8);
+                    lineX2 = labelX + (left ? 5 : -5);
+                    lineY2 = labelY + (above ? 7 : -17);
+                } else if (direction === "top") {
                     labelY = y - distance;
                     lineY1 = y - 10;
                     lineY2 = labelY + 7;
@@ -387,9 +397,11 @@ function renderMetroMap(stations, layout, line, append = false, drawnStations = 
     const stationGap = 10;
     const radius = 12;
 
-    let pathData = "";
+    let pathData = layout.pathPoints?.length > 1
+        ? layout.pathPoints.map((point, index) => `${index ? "L" : "M"} ${point.x} ${point.y}`).join(" ")
+        : "";
 
-    if (points.length >= 2) {
+    if (points.length >= 2 && !layout.pathPoints) {
         // 每个转弯点的进入点和离开点
         const corners = points.map((current, i) => {
             if (i === 0 || i === points.length - 1) {
@@ -901,7 +913,9 @@ function renderLineSegments(line, layout, stationMap, append, drawnStations = ne
             return station;
         });
 
-        renderMetroMap(stations, layout, line, append || index > 0, drawnStations);
+        const paths = layout.pathsByLine?.[line.id] || layout.paths;
+        renderMetroMap(stations, { ...layout, pathPoints: paths?.[index] }, line,
+            append || index > 0, drawnStations);
     });
 }
 

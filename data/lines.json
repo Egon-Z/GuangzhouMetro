@@ -1,9 +1,8 @@
-
 [
   {
     "id": "line_1",
     "name": "1号线",
-    "color": "#E60012",
+    "color": "#FCD600",
     "status": "operational",
     "stationIds": [
       "xilang",
@@ -27,7 +26,7 @@
   {
     "id": "line_2",
     "name": "2号线",
-    "color": "#0066CC",
+    "color": "#0065B3",
     "status": "operational",
     "stationIds": [
       "jiahewanggang",
@@ -59,7 +58,7 @@
   {
     "id": "line_3",
     "name": "3号线（含支线）",
-    "color": "#ECA154",
+    "color": "#FFA500",
     "status": "operational",
     "stationIds": [
       "line_3_01",
@@ -142,7 +141,7 @@
   {
     "id": "line_4",
     "name": "4号线",
-    "color": "#00843D",
+    "color": "#018237",
     "status": "operational",
     "stationIds": [
       "line_4_01",
@@ -211,7 +210,7 @@
   {
     "id": "line_6",
     "name": "6号线",
-    "color": "#80225F",
+    "color": "#741D51",
     "status": "operational",
     "stationIds": [
       "line_6_01",
@@ -251,7 +250,7 @@
   {
     "id": "line_7",
     "name": "7号线",
-    "color": "#97D700",
+    "color": "#86B81C",
     "status": "operational",
     "stationIds": [
       "line_7_01",
@@ -286,7 +285,7 @@
   {
     "id": "line_8",
     "name": "8号线",
-    "color": "#008C95",
+    "color": "#008187",
     "status": "operational",
     "stationIds": [
       "line_8_01",
@@ -322,7 +321,7 @@
   {
     "id": "line_9",
     "name": "9号线",
-    "color": "#71CC98",
+    "color": "#64BD91",
     "status": "operational",
     "stationIds": [
       "line_3_03",
@@ -341,7 +340,7 @@
   {
     "id": "line_10",
     "name": "10号线",
-    "color": "#7D9BC1",
+    "color": "#52A8C9",
     "status": "operational",
     "stationIds": [
       "xilang",
@@ -361,7 +360,7 @@
   {
     "id": "line_11",
     "name": "11号线",
-    "color": "#470A68",
+    "color": "#F9BE58",
     "status": "operational",
     "stationIds": [
       "line_11_205",
@@ -434,7 +433,7 @@
   {
     "id": "line_12",
     "name": "12号线",
-    "color": "#5C8F6A",
+    "color": "#0F4524",
     "status": "operational",
     "stationIds": [
       "line_6_01",
@@ -484,7 +483,7 @@
   {
     "id": "line_13",
     "name": "13号线",
-    "color": "#8E8C13",
+    "color": "#818530",
     "status": "operational",
     "stationIds": [
       "line_11_207",
@@ -507,7 +506,7 @@
   {
     "id": "line_14",
     "name": "14号线",
-    "color": "#81312F",
+    "color": "#871C2A",
     "status": "operational",
     "stationIds": [
       "line_14_243",
@@ -580,7 +579,7 @@
   {
     "id": "line_18",
     "name": "18号线",
-    "color": "#D48BB3",
+    "color": "#2249A3",
     "status": "operational",
     "stationIds": [
       "line_18_270",
@@ -596,7 +595,7 @@
   {
     "id": "line_21",
     "name": "21号线",
-    "color": "#201747",
+    "color": "#0C1335",
     "status": "operational",
     "stationIds": [
       "line_11_207",
@@ -624,7 +623,7 @@
   {
     "id": "line_22",
     "name": "22号线",
-    "color": "#CD5228",
+    "color": "#B35A1F",
     "status": "operational",
     "stationIds": [
       "fangcun",
@@ -640,7 +639,7 @@
   {
     "id": "line_gf",
     "name": "广佛线",
-    "color": "#C4D600",
+    "color": "#B8D201",
     "status": "operational",
     "stationIds": [
       "line_3_20",
@@ -673,7 +672,7 @@
   {
     "id": "line_apm",
     "name": "APM线",
-    "color": "#00B5E2",
+    "color": "#02B6E3",
     "status": "operational",
     "stationIds": [
       "line_3_17",
