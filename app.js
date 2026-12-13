@@ -631,6 +631,7 @@ async function initializeApp() {
 
             lineSelect.disabled = displayMode === "all";
             metroMap.parentElement.classList.toggle("overview-map", displayMode === "all");
+            metroMap.style.minWidth = displayMode === "all" ? "4400px" : "";
         }
 
         displayModeSelect.addEventListener("change", () => {
@@ -858,8 +859,7 @@ function openStationRecord(station, marker, group) {
     recordDialog.showModal();
 }
 
-function renderLineSegments(line, layout, stationMap, append) {
-    const drawnStations = new Set();
+function renderLineSegments(line, layout, stationMap, append, drawnStations = new Set()) {
     const segments = line.segments || [line.stationIds];
 
     segments.forEach((ids, index) => {
@@ -938,42 +938,16 @@ function renderAllLines(stationMap) {
     metroMap.appendChild(mapLayer);
     updateMapTransform();
 
-    // 每条线路使用独立的示意图区域，避免新增线路挤成一团。
-    let panelTop = 0;
+    const layout = allLayouts.all;
+    if (!layout?.stations || !layout.viewBox) {
+        throw new Error("缺少全网布局数据。");
+    }
+    const drawnStations = new Set();
     allLines.forEach(line => {
-        const sourceLayout = allLayouts[line.id];
-        if (!sourceLayout?.stations || !sourceLayout.viewBox) {
-            throw new Error(`layouts.json 中缺少 ${line.id} 的布局数据。`);
-        }
-
-        const [sourceX, sourceY, sourceWidth, sourceHeight] =
-            sourceLayout.viewBox.split(/\s+/).map(Number);
-        const positions = {};
-        line.stationIds.forEach(id => {
-            const position = sourceLayout.stations[id];
-            if (!position) throw new Error(`布局文件缺少站点：${id}`);
-            positions[id] = {
-                ...position,
-                x: 50 + (position.x - sourceX) * 1500 / sourceWidth,
-                y: panelTop + 80 + position.y - sourceY
-            };
-        });
-
-        const title = createSvgElement("text", {
-            x: 48,
-            y: panelTop + 42,
-            fill: line.color,
-            "font-size": 26,
-            "font-weight": 700
-        });
-        title.textContent = line.name;
-        mapLayer.appendChild(title);
-
-        renderLineSegments(line, { stations: positions }, stationMap, true);
-        panelTop += sourceHeight + 160;
+        renderLineSegments(line, layout, stationMap, true, drawnStations);
     });
 
-    metroMap.setAttribute("viewBox", `0 0 1600 ${panelTop}`);
+    metroMap.setAttribute("viewBox", layout.viewBox);
     placeStationLabels();
 
     updateStatistics(currentStations.length);

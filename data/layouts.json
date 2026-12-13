@@ -210,202 +210,597 @@
         }
     },
     "all": {
-        "viewBox": "0 0 1200 800",
+        "viewBox": "0 0 4400 3450",
         "stations": {
             "xilang": {
-                "x": 100,
-                "y": 420,
+                "x": 150,
+                "y": 1550,
                 "labelPosition": "bottom"
             },
             "kengkou": {
-                "x": 160,
-                "y": 420,
+                "x": 238,
+                "y": 1513,
                 "labelPosition": "top"
             },
             "huadiwan": {
-                "x": 220,
-                "y": 420,
+                "x": 325,
+                "y": 1475,
                 "labelPosition": "bottom"
             },
             "fangcun": {
-                "x": 280,
-                "y": 420,
+                "x": 413,
+                "y": 1438,
                 "labelPosition": "top"
             },
             "huangsha": {
-                "x": 340,
-                "y": 420,
+                "x": 500,
+                "y": 1400,
                 "labelPosition": "bottom"
             },
             "changshou_lu": {
-                "x": 400,
-                "y": 420,
+                "x": 588,
+                "y": 1363,
                 "labelPosition": "top"
             },
             "chen_clan_academy": {
-                "x": 460,
-                "y": 420,
+                "x": 675,
+                "y": 1325,
                 "labelPosition": "bottom"
             },
             "ximenkou": {
-                "x": 520,
-                "y": 420,
+                "x": 763,
+                "y": 1288,
                 "labelPosition": "top"
             },
             "gongyuanqian": {
-                "x": 580,
-                "y": 420,
-                "labelPosition": "top"
+                "x": 850,
+                "y": 1250,
+                "labelPosition": "left"
             },
             "nongjiang_suo": {
-                "x": 640,
-                "y": 420,
-                "labelPosition": "bottom"
+                "x": 1033,
+                "y": 1263,
+                "labelPosition": "top"
             },
             "martyrs_park": {
-                "x": 700,
-                "y": 420,
-                "labelPosition": "top"
-            },
-            "dongshankou": {
-                "x": 760,
-                "y": 420,
+                "x": 1215,
+                "y": 1275,
                 "labelPosition": "bottom"
             },
-            "yangji": {
-                "x": 820,
-                "y": 420,
+            "dongshankou": {
+                "x": 1398,
+                "y": 1288,
                 "labelPosition": "top"
             },
+            "yangji": {
+                "x": 1580,
+                "y": 1300,
+                "labelPosition": "bottom"
+            },
             "tiyu_xilu": {
-                "x": 880,
-                "y": 420,
+                "x": 1700,
+                "y": 1250,
                 "labelPosition": "bottom"
             },
             "tiyu_zhongxin": {
-                "x": 940,
-                "y": 420,
-                "labelPosition": "top"
+                "x": 1800,
+                "y": 1150,
+                "labelPosition": "bottom"
             },
             "guangzhou_east": {
-                "x": 1000,
-                "y": 420,
+                "x": 1900,
+                "y": 1050,
                 "labelPosition": "bottom"
             },
             "jiahewanggang": {
-                "x": 580,
-                "y": 100,
+                "x": 850,
+                "y": 400,
                 "labelPosition": "top"
             },
             "huangbian": {
-                "x": 580,
-                "y": 160,
+                "x": 850,
+                "y": 463,
                 "labelPosition": "left"
             },
             "jiangxia": {
-                "x": 580,
-                "y": 220,
+                "x": 850,
+                "y": 525,
                 "labelPosition": "right"
             },
             "xiaogang": {
-                "x": 580,
-                "y": 280,
+                "x": 850,
+                "y": 588,
                 "labelPosition": "left"
             },
             "baiyun_culture_square": {
-                "x": 580,
-                "y": 340,
+                "x": 850,
+                "y": 650,
                 "labelPosition": "right"
             },
             "baiyun_park": {
-                "x": 580,
-                "y": 480,
+                "x": 850,
+                "y": 713,
                 "labelPosition": "left"
             },
             "feixiang_park": {
-                "x": 580,
-                "y": 540,
+                "x": 850,
+                "y": 775,
                 "labelPosition": "right"
             },
             "sanyuanli": {
-                "x": 580,
-                "y": 600,
+                "x": 850,
+                "y": 838,
                 "labelPosition": "left"
             },
             "guangzhou_railway_station": {
-                "x": 580,
-                "y": 660,
-                "labelPosition": "right"
+                "x": 850,
+                "y": 900,
+                "labelPosition": "top"
             },
             "yuexiu_park": {
-                "x": 580,
-                "y": 720,
+                "x": 850,
+                "y": 1017,
                 "labelPosition": "left"
             },
             "jiniantang": {
-                "x": 580,
-                "y": 780,
+                "x": 850,
+                "y": 1133,
                 "labelPosition": "right"
             },
             "haizhu_guangchang": {
-                "x": 580,
-                "y": 360,
-                "labelPosition": "bottom"
+                "x": 850,
+                "y": 1367,
+                "labelPosition": "right"
             },
             "shiergong": {
-                "x": 520,
-                "y": 360,
-                "labelPosition": "top"
+                "x": 850,
+                "y": 1483,
+                "labelPosition": "left"
             },
             "jiangnanxi": {
-                "x": 460,
-                "y": 360,
-                "labelPosition": "bottom"
+                "x": 850,
+                "y": 1600,
+                "labelPosition": "right"
             },
             "changgang": {
-                "x": 400,
-                "y": 360,
-                "labelPosition": "top"
+                "x": 850,
+                "y": 1717,
+                "labelPosition": "left"
             },
             "jiangtai_lu": {
-                "x": 340,
-                "y": 360,
-                "labelPosition": "bottom"
+                "x": 850,
+                "y": 1833,
+                "labelPosition": "right"
             },
             "dongxiao_nan": {
-                "x": 280,
-                "y": 360,
-                "labelPosition": "top"
+                "x": 850,
+                "y": 1950,
+                "labelPosition": "left"
             },
             "nanzhou": {
-                "x": 220,
-                "y": 360,
-                "labelPosition": "bottom"
+                "x": 850,
+                "y": 2067,
+                "labelPosition": "right"
             },
             "luoxi": {
-                "x": 160,
-                "y": 360,
-                "labelPosition": "top"
+                "x": 850,
+                "y": 2183,
+                "labelPosition": "left"
             },
             "nanpu": {
-                "x": 100,
-                "y": 360,
-                "labelPosition": "bottom"
+                "x": 850,
+                "y": 2300,
+                "labelPosition": "right"
             },
             "huijiang": {
-                "x": 100,
-                "y": 300,
+                "x": 850,
+                "y": 2417,
                 "labelPosition": "left"
             },
             "shibi": {
-                "x": 100,
-                "y": 240,
+                "x": 850,
+                "y": 2533,
                 "labelPosition": "right"
             },
             "guangzhou_south": {
-                "x": 100,
-                "y": 180,
+                "x": 850,
+                "y": 2650,
                 "labelPosition": "left"
+            },
+            "line_3_01": {
+                "x": 850,
+                "y": 100,
+                "labelPosition": "right"
+            },
+            "line_3_02": {
+                "x": 850,
+                "y": 160,
+                "labelPosition": "left"
+            },
+            "line_3_03": {
+                "x": 850,
+                "y": 220,
+                "labelPosition": "right"
+            },
+            "line_3_04": {
+                "x": 850,
+                "y": 280,
+                "labelPosition": "left"
+            },
+            "line_3_05": {
+                "x": 850,
+                "y": 340,
+                "labelPosition": "right"
+            },
+            "line_3_07": {
+                "x": 990,
+                "y": 440,
+                "labelPosition": "bottom"
+            },
+            "line_3_08": {
+                "x": 1130,
+                "y": 480,
+                "labelPosition": "top"
+            },
+            "line_3_09": {
+                "x": 1270,
+                "y": 520,
+                "labelPosition": "bottom"
+            },
+            "line_3_10": {
+                "x": 1410,
+                "y": 560,
+                "labelPosition": "top"
+            },
+            "line_3_11": {
+                "x": 1550,
+                "y": 600,
+                "labelPosition": "right"
+            },
+            "line_3_12": {
+                "x": 1725,
+                "y": 825,
+                "labelPosition": "left"
+            },
+            "line_3_14": {
+                "x": 1850,
+                "y": 1200,
+                "labelPosition": "top"
+            },
+            "line_3_16": {
+                "x": 1800,
+                "y": 1450,
+                "labelPosition": "bottom"
+            },
+            "line_3_17": {
+                "x": 1800,
+                "y": 1533,
+                "labelPosition": "right"
+            },
+            "line_3_18": {
+                "x": 1800,
+                "y": 1617,
+                "labelPosition": "left"
+            },
+            "line_3_19": {
+                "x": 1800,
+                "y": 1700,
+                "labelPosition": "right"
+            },
+            "line_3_20": {
+                "x": 1800,
+                "y": 1783,
+                "labelPosition": "left"
+            },
+            "line_3_21": {
+                "x": 1800,
+                "y": 1867,
+                "labelPosition": "right"
+            },
+            "line_3_22": {
+                "x": 1800,
+                "y": 1950,
+                "labelPosition": "left"
+            },
+            "line_3_23": {
+                "x": 1800,
+                "y": 2033,
+                "labelPosition": "right"
+            },
+            "line_3_24": {
+                "x": 1800,
+                "y": 2117,
+                "labelPosition": "left"
+            },
+            "line_3_25": {
+                "x": 1800,
+                "y": 2200,
+                "labelPosition": "bottom"
+            },
+            "line_3_26": {
+                "x": 1963,
+                "y": 2200,
+                "labelPosition": "top"
+            },
+            "line_3_27": {
+                "x": 2125,
+                "y": 2200,
+                "labelPosition": "bottom"
+            },
+            "line_3_28": {
+                "x": 2288,
+                "y": 2200,
+                "labelPosition": "top"
+            },
+            "line_3_29": {
+                "x": 2450,
+                "y": 2200,
+                "labelPosition": "left"
+            },
+            "line_3_30": {
+                "x": 1810,
+                "y": 1140,
+                "labelPosition": "top"
+            },
+            "line_3_31": {
+                "x": 1920,
+                "y": 1030,
+                "labelPosition": "bottom"
+            },
+            "line_3_32": {
+                "x": 2030,
+                "y": 920,
+                "labelPosition": "top"
+            },
+            "line_3_33": {
+                "x": 2140,
+                "y": 810,
+                "labelPosition": "bottom"
+            },
+            "line_3_34": {
+                "x": 2250,
+                "y": 700,
+                "labelPosition": "top"
+            },
+            "line_4_01": {
+                "x": 2450,
+                "y": 1150,
+                "labelPosition": "right"
+            },
+            "line_4_02": {
+                "x": 2450,
+                "y": 1300,
+                "labelPosition": "left"
+            },
+            "line_4_03": {
+                "x": 2450,
+                "y": 1450,
+                "labelPosition": "top"
+            },
+            "line_4_04": {
+                "x": 2450,
+                "y": 1557,
+                "labelPosition": "left"
+            },
+            "line_4_05": {
+                "x": 2450,
+                "y": 1664,
+                "labelPosition": "right"
+            },
+            "line_4_06": {
+                "x": 2450,
+                "y": 1771,
+                "labelPosition": "left"
+            },
+            "line_4_07": {
+                "x": 2450,
+                "y": 1879,
+                "labelPosition": "right"
+            },
+            "line_4_08": {
+                "x": 2450,
+                "y": 1986,
+                "labelPosition": "left"
+            },
+            "line_4_09": {
+                "x": 2450,
+                "y": 2093,
+                "labelPosition": "right"
+            },
+            "line_4_11": {
+                "x": 2450,
+                "y": 2285,
+                "labelPosition": "right"
+            },
+            "line_4_12": {
+                "x": 2450,
+                "y": 2369,
+                "labelPosition": "left"
+            },
+            "line_4_13": {
+                "x": 2450,
+                "y": 2454,
+                "labelPosition": "right"
+            },
+            "line_4_14": {
+                "x": 2450,
+                "y": 2538,
+                "labelPosition": "left"
+            },
+            "line_4_15": {
+                "x": 2450,
+                "y": 2623,
+                "labelPosition": "right"
+            },
+            "line_4_16": {
+                "x": 2450,
+                "y": 2708,
+                "labelPosition": "left"
+            },
+            "line_4_17": {
+                "x": 2450,
+                "y": 2792,
+                "labelPosition": "right"
+            },
+            "line_4_18": {
+                "x": 2450,
+                "y": 2877,
+                "labelPosition": "left"
+            },
+            "line_4_19": {
+                "x": 2450,
+                "y": 2962,
+                "labelPosition": "right"
+            },
+            "line_4_20": {
+                "x": 2450,
+                "y": 3046,
+                "labelPosition": "left"
+            },
+            "line_4_21": {
+                "x": 2450,
+                "y": 3131,
+                "labelPosition": "right"
+            },
+            "line_4_22": {
+                "x": 2450,
+                "y": 3215,
+                "labelPosition": "left"
+            },
+            "line_4_23": {
+                "x": 2450,
+                "y": 3300,
+                "labelPosition": "right"
+            },
+            "line_5_01": {
+                "x": 150,
+                "y": 850,
+                "labelPosition": "bottom"
+            },
+            "line_5_02": {
+                "x": 290,
+                "y": 860,
+                "labelPosition": "top"
+            },
+            "line_5_03": {
+                "x": 430,
+                "y": 870,
+                "labelPosition": "bottom"
+            },
+            "line_5_04": {
+                "x": 570,
+                "y": 880,
+                "labelPosition": "top"
+            },
+            "line_5_05": {
+                "x": 710,
+                "y": 890,
+                "labelPosition": "bottom"
+            },
+            "line_5_07": {
+                "x": 996,
+                "y": 980,
+                "labelPosition": "bottom"
+            },
+            "line_5_08": {
+                "x": 1142,
+                "y": 1060,
+                "labelPosition": "top"
+            },
+            "line_5_09": {
+                "x": 1288,
+                "y": 1140,
+                "labelPosition": "bottom"
+            },
+            "line_5_10": {
+                "x": 1434,
+                "y": 1220,
+                "labelPosition": "top"
+            },
+            "line_5_12": {
+                "x": 1690,
+                "y": 1375,
+                "labelPosition": "top"
+            },
+            "line_5_14": {
+                "x": 1930,
+                "y": 1450,
+                "labelPosition": "top"
+            },
+            "line_5_15": {
+                "x": 2060,
+                "y": 1450,
+                "labelPosition": "bottom"
+            },
+            "line_5_16": {
+                "x": 2190,
+                "y": 1450,
+                "labelPosition": "top"
+            },
+            "line_5_17": {
+                "x": 2320,
+                "y": 1450,
+                "labelPosition": "bottom"
+            },
+            "line_5_19": {
+                "x": 2596,
+                "y": 1450,
+                "labelPosition": "bottom"
+            },
+            "line_5_20": {
+                "x": 2742,
+                "y": 1450,
+                "labelPosition": "top"
+            },
+            "line_5_21": {
+                "x": 2888,
+                "y": 1450,
+                "labelPosition": "bottom"
+            },
+            "line_5_22": {
+                "x": 3033,
+                "y": 1450,
+                "labelPosition": "top"
+            },
+            "line_5_23": {
+                "x": 3179,
+                "y": 1450,
+                "labelPosition": "bottom"
+            },
+            "line_5_24": {
+                "x": 3325,
+                "y": 1450,
+                "labelPosition": "top"
+            },
+            "line_5_25": {
+                "x": 3471,
+                "y": 1450,
+                "labelPosition": "bottom"
+            },
+            "line_5_26": {
+                "x": 3617,
+                "y": 1450,
+                "labelPosition": "top"
+            },
+            "line_5_27": {
+                "x": 3763,
+                "y": 1450,
+                "labelPosition": "bottom"
+            },
+            "line_5_28": {
+                "x": 3908,
+                "y": 1450,
+                "labelPosition": "top"
+            },
+            "line_5_29": {
+                "x": 4054,
+                "y": 1450,
+                "labelPosition": "bottom"
+            },
+            "line_5_30": {
+                "x": 4200,
+                "y": 1450,
+                "labelPosition": "top"
             }
         }
     },
