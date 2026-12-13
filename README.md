@@ -1,5 +1,7 @@
 # 广州地铁打卡地图
 
+[![Tests](https://github.com/Egon-Z/GuangzhouMetro/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/Egon-Z/GuangzhouMetro/actions/workflows/tests.yml)
+
 一个无需账号的本地网页，用线路图记录去过的广州地铁站点。已录入广州地铁 19 条运营线路：1 至 14、18、21、22 号线、广佛线和 APM 线，共 318 个不同站点记录（含暂时停用但保留历史打卡的机场南站）。
 
 ## 现有功能
@@ -71,6 +73,8 @@ node --test tests/data.test.cjs tests/app.test.cjs
 ```
 
 无需安装 npm 依赖。测试使用隔离的内存存储，不会修改真实打卡记录。详见 [测试说明](tests/README.md)，其中也有浏览器手工复测步骤和可导入的示例备份。
+
+GitHub Actions 会在每次推送和 Pull Request 更新时使用 Node.js 24 自动运行同一组测试，也支持在 [Actions 页面](https://github.com/Egon-Z/GuangzhouMetro/actions/workflows/tests.yml)选择 **Run workflow** 手动执行。点击顶部 Tests 徽章可查看结果；绿色表示通过，红色表示失败，失败时进入对应任务查看具体用例和日志。
 
 ## 查看版本
 

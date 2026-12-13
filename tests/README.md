@@ -11,6 +11,12 @@ node --test tests/data.test.cjs tests/app.test.cjs
 也可运行 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\test.ps1`。
 测试失败会返回非零退出码，适合接入持续集成。
 
+## GitHub 自动测试
+
+工作流位于 `.github/workflows/tests.yml`。每次推送代码、创建或更新 Pull Request 都会触发，使用 Ubuntu 和 Node.js 24 运行与本地相同的两份测试文件，无需 `npm install`。
+
+在仓库 **Actions → Tests** 中查看运行记录，或点击项目 README 的状态徽章。也可以点击 **Run workflow** 手动运行；若失败，打开 **Run regression tests** 步骤查看失败用例。重复推送同一分支会取消尚未完成的旧运行，优先检查最新代码。
+
 ## 自动化覆盖
 
 | 文件 | 检查内容 |
