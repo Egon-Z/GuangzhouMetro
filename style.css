@@ -491,6 +491,8 @@ main {
 .map-toolbar input { flex: 1; min-width: 140px; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; }
 .map-toolbar button, #search-results button { min-height: 44px; padding: 8px 14px; border: 1px solid #cbd5e1; border-radius: 8px; background: white; color: #263238; font: inherit; cursor: pointer; }
 #search-results { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.map-toolbar button:disabled { background: #f1f5f9; color: #64748b; cursor: not-allowed; }
+#map-zoom-level { font-size: 14px; font-variant-numeric: tabular-nums; color: #475569; }
 .station-group.search-highlight .station-marker { stroke: #7c3aed; stroke-width: 6; }
 
 @media (max-width: 600px) {

@@ -57,7 +57,7 @@ class Element {
         for (const handler of this.listeners[type] || []) await handler(e);
         return e;
     }
-    click() { this.clicked = true; return this.fire('click'); }
+    click() { if (this.disabled) return; this.clicked = true; return this.fire('click'); }
     showModal() { this.open = true; }
     close() { this.open = false; }
     focus() { this.focused = true; }
@@ -86,7 +86,8 @@ class Element {
 }
 
 async function createApp(options = {}) {
-    const elements = new Map([...read('index.html').matchAll(/id="([^"]+)"/g)].map(m => [m[1], new Element()]));
+    const elements = new Map([...read('index.html').matchAll(/<([a-z][\w-]*)\b[^>]*\bid="([^"]+)"/gi)]
+        .map(m => [m[2], new Element(m[1].toLowerCase())]));
     const get = id => {
         if (!elements.has(id)) throw new Error(`Missing real HTML element: ${id}`);
         return elements.get(id);
@@ -105,7 +106,9 @@ async function createApp(options = {}) {
         removeItem: key => values.delete(key)
     };
     const alerts = [], errors = [], blobs = [], links = [];
+    const documentListeners = {};
     const document = {
+        addEventListener: (name, handler) => { documentListeners[name] = handler; },
         getElementById: get,
         createElement: tag => { const e = new Element(tag); if (tag === 'a') links.push(e); return e; },
         createElementNS: (_, tag) => new Element(tag)
@@ -124,6 +127,12 @@ async function createApp(options = {}) {
     await new Promise(resolve => setImmediate(resolve));
     if (errors.length && !options.allowErrors) throw new Error(`App startup failed: ${errors[0]}`);
     return { get, storage, alerts, errors, blobs, links,
+        keyDown(key, options = {}) {
+            const event = { key, target: new Element('body'),
+                preventDefault() { this.defaultPrevented = true; }, ...options };
+            documentListeners.keydown?.(event);
+            return event;
+        },
         resizeViewport(width, height) {
             get('metro-map').parentElement.clientWidth = width;
             context.innerHeight = height;

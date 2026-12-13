@@ -307,3 +307,83 @@ test('已放大时切换窄屏保留相对倍数，随后缩放仍可正常使�
     await app.get('map-zoom-out').click(); await app.get('map-fit').click();
     assert.ok(Math.abs(svg.getBoundingClientRect().width - newFit) < 1e-8);
 });
+
+test('缩放百分比以全图为100%，随按钮、滚轮与恢复全图同步更新', async () => {
+    const app = await createApp();
+    assert.equal(app.get('map-zoom-level').textContent, '缩放 100%');
+    await app.get('map-zoom-in').click();
+    assert.equal(app.get('map-zoom-level').textContent, '缩放 125%');
+    await app.get('metro-map').fire('wheel', { ctrlKey: true, deltaY: -100, clientX: 300, clientY: 200 });
+    assert.equal(app.get('map-zoom-level').textContent, '缩放 156%');
+    await app.get('map-fit').click();
+    assert.equal(app.get('map-zoom-level').textContent, '缩放 100%');
+});
+
+test('最小和最大边界禁用对应按钮并提示，反向缩放立即恢复', async () => {
+    const app = await createApp();
+    assert.equal(app.get('map-zoom-out').disabled, true);
+    assert.equal(app.get('map-zoom-in').disabled, false);
+    assert.match(app.get('map-zoom-status').textContent, /无法继续缩小/);
+    for (let i = 0; i < 60; i++) await app.get('map-zoom-in').click();
+    assert.equal(app.get('map-zoom-in').disabled, true);
+    assert.equal(app.get('map-zoom-out').disabled, false);
+    assert.match(app.get('map-zoom-status').textContent, /最大放大比例/);
+    assert.match(app.get('map-zoom-in').title, /最大/);
+    await app.get('map-zoom-out').click();
+    assert.equal(app.get('map-zoom-in').disabled, false);
+    assert.doesNotMatch(app.get('map-zoom-status').textContent, /无法继续/);
+});
+
+test('加减键、主键盘等号和小键盘共用缩放逻辑', async () => {
+    const app = await createApp(), svg = app.get('metro-map');
+    const initial = svg.getBoundingClientRect().width;
+    assert.equal(app.keyDown('+').defaultPrevented, true);
+    assert.equal(svg.getBoundingClientRect().width, initial * 1.25);
+    app.keyDown('-');
+    assert.equal(svg.getBoundingClientRect().width, initial);
+    app.keyDown('='); app.keyDown('Subtract');
+    assert.equal(svg.getBoundingClientRect().width, initial);
+    app.keyDown('Add'); app.keyDown('_');
+    assert.equal(svg.getBoundingClientRect().width, initial);
+});
+
+test('在搜索框、日期、备注和线路选择中输入时不拦截加减键', async () => {
+    const app = await createApp(), svg = app.get('metro-map');
+    const before = svg.getBoundingClientRect().width;
+    for (const id of ['search-query', 'record-date', 'record-note', 'line-select']) {
+        const event = app.keyDown('+', { target: app.get(id) });
+        assert.equal(event.defaultPrevented, undefined, id);
+        assert.equal(svg.getBoundingClientRect().width, before, id);
+    }
+    const editable = { tagName: 'DIV', isContentEditable: true };
+    assert.equal(app.keyDown('+', { target: editable }).defaultPrevented, undefined);
+});
+
+test('不拦截浏览器快捷键、输入法组合和已处理事件，弹窗打开时也不缩放', async () => {
+    const app = await createApp(), svg = app.get('metro-map');
+    const before = svg.getBoundingClientRect().width;
+    for (const options of [{ ctrlKey: true }, { metaKey: true }, { altKey: true }, { isComposing: true }, { defaultPrevented: true }]) {
+        app.keyDown('+', options);
+        assert.equal(svg.getBoundingClientRect().width, before);
+    }
+    assert.equal(app.keyDown('a').defaultPrevented, undefined);
+    app.get('station-record-dialog').showModal(); app.keyDown('+');
+    assert.equal(svg.getBoundingClientRect().width, before);
+});
+
+test('键盘到达边界后提示与按钮一致，搜索和横竖屏变化后状态准确', async () => {
+    const app = await createApp(), svg = app.get('metro-map');
+    app.keyDown('-');
+    assert.equal(app.get('map-zoom-out').disabled, true);
+    for (let i = 0; i < 60; i++) app.keyDown('+');
+    assert.equal(app.get('map-zoom-in').disabled, true);
+    app.keyDown('-');
+    assert.equal(app.get('map-zoom-in').disabled, false);
+    await app.get('map-fit').click(); await app.get('map-zoom-in').click();
+    app.resizeViewport(400, 800);
+    assert.equal(app.get('map-zoom-level').textContent, '缩放 125%');
+    await app.search('体育西路');
+    const expected = Math.round(svg.getBoundingClientRect().width / app.evaluate('getFitMapWidth()') * 100);
+    assert.equal(app.get('map-zoom-level').textContent, `缩放 ${expected}%`);
+    assert.equal(app.get('map-zoom-out').disabled, false);
+});

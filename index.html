@@ -63,11 +63,13 @@
             </form>
             <div id="search-results" aria-live="polite"></div>
             <div class="map-toolbar" aria-label="地图缩放">
-                <button id="map-zoom-in" type="button">放大 ＋</button>
-                <button id="map-zoom-out" type="button">缩小 −</button>
+                <button id="map-zoom-in" type="button" aria-describedby="map-zoom-status" disabled>放大 ＋</button>
+                <button id="map-zoom-out" type="button" aria-describedby="map-zoom-status" disabled>缩小 −</button>
                 <button id="map-fit" type="button">恢复全图</button>
                 <button id="map-readable" type="button">清晰站名</button>
+                <span id="map-zoom-level" title="以完整全图为 100%">缩放 100%</span>
             </div>
+            <p id="map-zoom-status" class="hint" role="status">地图加载中……</p>
             <div class="map-container">
                 <svg id="metro-map"></svg>
             </div>

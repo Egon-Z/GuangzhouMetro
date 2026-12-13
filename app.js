@@ -938,6 +938,7 @@ function renderSelectedLine(stationMap) {
     }
     placeStationLabels();
     lastFitMapWidth = getFitMapWidth();
+    updateZoomStatus();
     updateStatistics(currentStations.length);
 }
 // 绘制全部线路
@@ -1068,8 +1069,8 @@ function resizeMap(width, anchor) {
     lastFitMapWidth = getFitMapWidth();
     const rect = metroMap.getBoundingClientRect();
     const containerRect = container.getBoundingClientRect();
-    const targetWidth = Math.max(getFitMapWidth(), Math.min(
-        Math.max(getFitMapWidth(), metroMap.viewBox.baseVal.width * MAX_READABLE_ZOOM), width));
+    const { minimum, maximum } = getMapZoomLimits();
+    const targetWidth = Math.max(minimum, Math.min(maximum, width));
     const ratio = targetWidth / rect.width;
     const point = anchor || {
         x: containerRect.left + container.clientWidth / 2,
@@ -1082,6 +1083,7 @@ function resizeMap(width, anchor) {
     const newRect = metroMap.getBoundingClientRect();
     container.scrollLeft = Math.max(0, container.scrollLeft + newRect.left + localX * ratio - point.x);
     container.scrollTop = Math.max(0, container.scrollTop + newRect.top + localY * ratio - point.y);
+    updateZoomStatus();
 }
 
 function zoomMap(factor, anchor) {
@@ -1105,6 +1107,44 @@ function getFitMapWidth() {
     const availableHeight = Math.max(240, Math.min(600, (globalThis.innerHeight || 960) * 0.65) - 24);
     return Math.min(availableWidth, availableHeight * box.width / box.height);
 }
+
+function getMapZoomLimits() {
+    const minimum = getFitMapWidth();
+    return { minimum, maximum: Math.max(minimum, metroMap.viewBox.baseVal.width * MAX_READABLE_ZOOM) };
+}
+
+function updateZoomStatus() {
+    if (!mapLayer) return;
+    const width = metroMap.getBoundingClientRect().width;
+    const { minimum, maximum } = getMapZoomLimits();
+    const atMinimum = width <= minimum + 0.5;
+    const atMaximum = width >= maximum - 0.5;
+    const zoomIn = document.getElementById("map-zoom-in");
+    const zoomOut = document.getElementById("map-zoom-out");
+    zoomIn.disabled = atMaximum;
+    zoomOut.disabled = atMinimum;
+    zoomIn.title = atMaximum ? "已达最大放大比例" : "放大地图（＋）";
+    zoomOut.title = atMinimum ? "已是完整全图" : "缩小地图（－）";
+    document.getElementById("map-zoom-level").textContent = `缩放 ${Math.round(width / minimum * 100)}%`;
+    document.getElementById("map-zoom-status").textContent = atMinimum
+        ? "已是完整全图，无法继续缩小。按 ＋ 可放大。"
+        : atMaximum ? "已达最大放大比例，无法继续放大。按 − 可缩小。"
+        : "可按 ＋／− 或使用 Ctrl + 滚轮缩放；完整全图为 100%。";
+}
+
+document.addEventListener("keydown", event => {
+    const target = event.target;
+    const tag = target?.tagName?.toLowerCase();
+    if (!mapLayer || event.defaultPrevented || event.isComposing ||
+        event.ctrlKey || event.metaKey || event.altKey || recordDialog.open ||
+        ["input", "textarea", "select"].includes(tag) ||
+        target?.isContentEditable || target?.closest?.("[contenteditable]")) return;
+    const factor = ["+", "=", "Add"].includes(event.key) ? ZOOM_FACTOR
+        : ["-", "_", "Subtract"].includes(event.key) ? 1 / ZOOM_FACTOR : null;
+    if (!factor) return;
+    event.preventDefault();
+    zoomMap(factor);
+});
 
 function fitMap() {
     mapScale = 1;
