@@ -30,7 +30,7 @@ header p {
 
 /* 3. 页面主体 */
 main {
-    width: min(900px, 92%);
+    width: min(1180px, 96%);
     margin: 24px auto;
 }
 
@@ -111,7 +111,7 @@ main {
 /* 线路图容器 */
 .map-container {
     width: 100%;
-    overflow: hidden;
+    overflow: auto;
     position: relative;
     background-color: white;
     border-radius: 12px;
@@ -119,11 +119,15 @@ main {
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
 }
 
+.map-container.overview-map {
+    max-height: 75vh;
+}
+
 /* SVG 线路图 */
 #metro-map {
     display: block;
     width: 100%;
-    min-width: 680px;
+    min-width: 1100px;
     height: auto;
 }
 
@@ -163,10 +167,9 @@ main {
 /* 站名 */
 .station-label {
     fill: var(--station-label-color);
-    font-size: 13px;
+    font-size: 15px;
     font-family: "Microsoft YaHei", sans-serif;
     font-weight: 500;
-    text-anchor: middle;
     dominant-baseline: auto;
     paint-order: stroke;
     stroke: var(--map-background, #ffffff);
@@ -219,6 +222,7 @@ main {
    ============================== */
 .line-selector {
     display: flex;
+    flex-wrap: wrap;
     /* 标签和下拉菜单横向排列 */
     align-items: center;
     /* 垂直方向居中 */
@@ -245,6 +249,7 @@ main {
 }
 
 /* 线路下拉选择框 */
+#display-mode,
 #line-select {
     flex: 1;
     /* 在可用空间内伸展 */
@@ -265,6 +270,7 @@ main {
 }
 
 /* 键盘操作时，突出显示当前选择框 */
+#display-mode:focus-visible,
 #line-select:focus-visible {
     outline: 2px solid #1565c0;
     /* 蓝色聚焦轮廓 */

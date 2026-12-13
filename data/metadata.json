@@ -7,11 +7,17 @@
     "佛山地铁",
     "有轨电车"
   ],
-  "dataVersion": "2026-10-25",
+  "dataVersion": "2026-12-12",
   "verificationStatus": "draft",
   "notes": [
-    "目前先录入1号线",
-    "站点顺序和换乘关系仍需与官方资料核对",
-    "同一换乘站在全网数据中使用同一个站点ID"
+    "已录入1至5号线；3号线含通往天河客运站的支线，共34个不同站点",
+    "机场南站因白云机场T1改造暂时停止对外服务，仍保留在线路和历史打卡中",
+    "同一换乘站使用同一个站点ID；总览图可重复显示，但统计去重",
+    "站序参考高德地图2026年线路页；更多线路与临时运营状态仍需持续核对"
+  ],
+  "sources": [
+    "https://ditu.amap.com/ssr/subway/guangzhou-4401",
+    "https://static.cninfo.com.cn/finalpage/2026-05-29/1225339298.PDF",
+    "https://www.gzmtr.com/ygwm/xwzx/gsxw/202606/t20260612_86560.html"
   ]
 }

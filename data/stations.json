@@ -43,7 +43,7 @@
   {
     "id": "gongyuanqian",
     "name": "公园前",
-    "lineIds": ["line_1", "line_2"]
+    "lineIds": ["line_1","line_2"]
   },
   {
     "id": "nongjiang_suo",
@@ -63,12 +63,12 @@
   {
     "id": "yangji",
     "name": "杨箕",
-    "lineIds": ["line_1"]
+    "lineIds": ["line_1","line_5"]
   },
   {
     "id": "tiyu_xilu",
     "name": "体育西路",
-    "lineIds": ["line_1"]
+    "lineIds": ["line_1","line_3"]
   },
   {
     "id": "tiyu_zhongxin",
@@ -78,12 +78,12 @@
   {
     "id": "guangzhou_east",
     "name": "广州东站",
-    "lineIds": ["line_1"]
+    "lineIds": ["line_1","line_3"]
   },
   {
     "id": "jiahewanggang",
     "name": "嘉禾望岗",
-    "lineIds": ["line_2"]
+    "lineIds": ["line_2","line_3"]
   },
   {
     "id": "huangbian",
@@ -123,7 +123,7 @@
   {
     "id": "guangzhou_railway_station",
     "name": "广州火车站",
-    "lineIds": ["line_2"]
+    "lineIds": ["line_2","line_5"]
   },
   {
     "id": "yuexiu_park",
@@ -194,5 +194,401 @@
     "id": "guangzhou_south",
     "name": "广州南站",
     "lineIds": ["line_2"]
+  },
+  {
+    "id": "line_3_01",
+    "name": "机场北",
+    "lineIds": ["line_3"]
+  },
+  {
+    "id": "line_3_02",
+    "name": "机场南",
+    "lineIds": ["line_3"],
+    "status": "temporarily_closed"
+  },
+  {
+    "id": "line_3_03",
+    "name": "高增",
+    "lineIds": ["line_3"]
+  },
+  {
+    "id": "line_3_04",
+    "name": "人和",
+    "lineIds": ["line_3"]
+  },
+  {
+    "id": "line_3_05",
+    "name": "龙归",
+    "lineIds": ["line_3"]
+  },
+  {
+    "id": "line_3_07",
+    "name": "白云大道北",
+    "lineIds": ["line_3"]
+  },
+  {
+    "id": "line_3_08",
+    "name": "永泰",
+    "lineIds": ["line_3"]
+  },
+  {
+    "id": "line_3_09",
+    "name": "同和",
+    "lineIds": ["line_3"]
+  },
+  {
+    "id": "line_3_10",
+    "name": "京溪南方医院",
+    "lineIds": ["line_3"]
+  },
+  {
+    "id": "line_3_11",
+    "name": "梅花园",
+    "lineIds": ["line_3"]
+  },
+  {
+    "id": "line_3_12",
+    "name": "燕塘",
+    "lineIds": ["line_3"]
+  },
+  {
+    "id": "line_3_14",
+    "name": "林和西",
+    "lineIds": ["line_3"]
+  },
+  {
+    "id": "line_3_16",
+    "name": "珠江新城",
+    "lineIds": ["line_3","line_5"]
+  },
+  {
+    "id": "line_3_17",
+    "name": "广州塔",
+    "lineIds": ["line_3"]
+  },
+  {
+    "id": "line_3_18",
+    "name": "客村",
+    "lineIds": ["line_3"]
+  },
+  {
+    "id": "line_3_19",
+    "name": "大塘",
+    "lineIds": ["line_3"]
+  },
+  {
+    "id": "line_3_20",
+    "name": "沥滘",
+    "lineIds": ["line_3"]
+  },
+  {
+    "id": "line_3_21",
+    "name": "厦滘",
+    "lineIds": ["line_3"]
+  },
+  {
+    "id": "line_3_22",
+    "name": "大石",
+    "lineIds": ["line_3"]
+  },
+  {
+    "id": "line_3_23",
+    "name": "汉溪长隆",
+    "lineIds": ["line_3"]
+  },
+  {
+    "id": "line_3_24",
+    "name": "市桥",
+    "lineIds": ["line_3"]
+  },
+  {
+    "id": "line_3_25",
+    "name": "番禺广场",
+    "lineIds": ["line_3"]
+  },
+  {
+    "id": "line_3_26",
+    "name": "傍江",
+    "lineIds": ["line_3"]
+  },
+  {
+    "id": "line_3_27",
+    "name": "石碁南",
+    "lineIds": ["line_3"]
+  },
+  {
+    "id": "line_3_28",
+    "name": "海涌路",
+    "lineIds": ["line_3"]
+  },
+  {
+    "id": "line_3_29",
+    "name": "海傍",
+    "lineIds": ["line_3","line_4"]
+  },
+  {
+    "id": "line_3_30",
+    "name": "石牌桥",
+    "lineIds": ["line_3"]
+  },
+  {
+    "id": "line_3_31",
+    "name": "岗顶",
+    "lineIds": ["line_3"]
+  },
+  {
+    "id": "line_3_32",
+    "name": "华师",
+    "lineIds": ["line_3"]
+  },
+  {
+    "id": "line_3_33",
+    "name": "五山",
+    "lineIds": ["line_3"]
+  },
+  {
+    "id": "line_3_34",
+    "name": "天河客运站",
+    "lineIds": ["line_3"]
+  },
+  {
+    "id": "line_4_01",
+    "name": "黄村",
+    "lineIds": ["line_4"]
+  },
+  {
+    "id": "line_4_02",
+    "name": "车陂",
+    "lineIds": ["line_4"]
+  },
+  {
+    "id": "line_4_03",
+    "name": "车陂南",
+    "lineIds": ["line_4","line_5"]
+  },
+  {
+    "id": "line_4_04",
+    "name": "万胜围",
+    "lineIds": ["line_4"]
+  },
+  {
+    "id": "line_4_05",
+    "name": "官洲",
+    "lineIds": ["line_4"]
+  },
+  {
+    "id": "line_4_06",
+    "name": "大学城北",
+    "lineIds": ["line_4"]
+  },
+  {
+    "id": "line_4_07",
+    "name": "大学城南",
+    "lineIds": ["line_4"]
+  },
+  {
+    "id": "line_4_08",
+    "name": "新造",
+    "lineIds": ["line_4"]
+  },
+  {
+    "id": "line_4_09",
+    "name": "石碁",
+    "lineIds": ["line_4"]
+  },
+  {
+    "id": "line_4_11",
+    "name": "低涌",
+    "lineIds": ["line_4"]
+  },
+  {
+    "id": "line_4_12",
+    "name": "东涌",
+    "lineIds": ["line_4"]
+  },
+  {
+    "id": "line_4_13",
+    "name": "庆盛",
+    "lineIds": ["line_4"]
+  },
+  {
+    "id": "line_4_14",
+    "name": "黄阁汽车城",
+    "lineIds": ["line_4"]
+  },
+  {
+    "id": "line_4_15",
+    "name": "黄阁",
+    "lineIds": ["line_4"]
+  },
+  {
+    "id": "line_4_16",
+    "name": "蕉门",
+    "lineIds": ["line_4"]
+  },
+  {
+    "id": "line_4_17",
+    "name": "金洲",
+    "lineIds": ["line_4"]
+  },
+  {
+    "id": "line_4_18",
+    "name": "飞沙角",
+    "lineIds": ["line_4"]
+  },
+  {
+    "id": "line_4_19",
+    "name": "广隆",
+    "lineIds": ["line_4"]
+  },
+  {
+    "id": "line_4_20",
+    "name": "大涌",
+    "lineIds": ["line_4"]
+  },
+  {
+    "id": "line_4_21",
+    "name": "塘坑",
+    "lineIds": ["line_4"]
+  },
+  {
+    "id": "line_4_22",
+    "name": "南横",
+    "lineIds": ["line_4"]
+  },
+  {
+    "id": "line_4_23",
+    "name": "南沙客运港",
+    "lineIds": ["line_4"]
+  },
+  {
+    "id": "line_5_01",
+    "name": "滘口",
+    "lineIds": ["line_5"]
+  },
+  {
+    "id": "line_5_02",
+    "name": "坦尾",
+    "lineIds": ["line_5"]
+  },
+  {
+    "id": "line_5_03",
+    "name": "中山八",
+    "lineIds": ["line_5"]
+  },
+  {
+    "id": "line_5_04",
+    "name": "西场",
+    "lineIds": ["line_5"]
+  },
+  {
+    "id": "line_5_05",
+    "name": "西村",
+    "lineIds": ["line_5"]
+  },
+  {
+    "id": "line_5_07",
+    "name": "小北",
+    "lineIds": ["line_5"]
+  },
+  {
+    "id": "line_5_08",
+    "name": "淘金",
+    "lineIds": ["line_5"]
+  },
+  {
+    "id": "line_5_09",
+    "name": "区庄",
+    "lineIds": ["line_5"]
+  },
+  {
+    "id": "line_5_10",
+    "name": "动物园",
+    "lineIds": ["line_5"]
+  },
+  {
+    "id": "line_5_12",
+    "name": "五羊邨",
+    "lineIds": ["line_5"]
+  },
+  {
+    "id": "line_5_14",
+    "name": "猎德",
+    "lineIds": ["line_5"]
+  },
+  {
+    "id": "line_5_15",
+    "name": "潭村",
+    "lineIds": ["line_5"]
+  },
+  {
+    "id": "line_5_16",
+    "name": "员村",
+    "lineIds": ["line_5"]
+  },
+  {
+    "id": "line_5_17",
+    "name": "科韵路",
+    "lineIds": ["line_5"]
+  },
+  {
+    "id": "line_5_19",
+    "name": "东圃",
+    "lineIds": ["line_5"]
+  },
+  {
+    "id": "line_5_20",
+    "name": "三溪",
+    "lineIds": ["line_5"]
+  },
+  {
+    "id": "line_5_21",
+    "name": "鱼珠",
+    "lineIds": ["line_5"]
+  },
+  {
+    "id": "line_5_22",
+    "name": "大沙地",
+    "lineIds": ["line_5"]
+  },
+  {
+    "id": "line_5_23",
+    "name": "大沙东",
+    "lineIds": ["line_5"]
+  },
+  {
+    "id": "line_5_24",
+    "name": "文冲",
+    "lineIds": ["line_5"]
+  },
+  {
+    "id": "line_5_25",
+    "name": "双沙",
+    "lineIds": ["line_5"]
+  },
+  {
+    "id": "line_5_26",
+    "name": "庙头",
+    "lineIds": ["line_5"]
+  },
+  {
+    "id": "line_5_27",
+    "name": "夏园",
+    "lineIds": ["line_5"]
+  },
+  {
+    "id": "line_5_28",
+    "name": "保盈大道",
+    "lineIds": ["line_5"]
+  },
+  {
+    "id": "line_5_29",
+    "name": "夏港",
+    "lineIds": ["line_5"]
+  },
+  {
+    "id": "line_5_30",
+    "name": "黄埔新港",
+    "lineIds": ["line_5"]
   }
 ]

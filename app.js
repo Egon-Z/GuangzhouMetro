@@ -9,6 +9,7 @@ const lineSelect = document.getElementById("line-select");
 const stationList = document.getElementById("station-list");
 const visitedCount = document.getElementById("visited-count");
 const totalCount = document.getElementById("total-count");
+const currentLineTitle = document.getElementById("current-line-title");
 // 站点记录窗口元素
 const recordDialog = document.getElementById("station-record-dialog");
 const recordStationName = document.getElementById("record-station-name");
@@ -158,6 +159,19 @@ function updateStatistics(total) {
 }
 
 
+// 同一换乘站可能在“全部线路”中出现多次，状态要一起更新。
+function syncStationMarkers(stationId) {
+    if (!mapLayer) return;
+
+    mapLayer.querySelectorAll(".station-group").forEach(group => {
+        if (group.getAttribute("data-station-id") !== stationId) return;
+
+        const visited = visitedStations.has(stationId);
+        group.querySelector(".station-marker")?.classList.toggle("visited", visited);
+        group.setAttribute("aria-pressed", String(visited));
+    });
+}
+
 // 点击站点时切换打卡状态
 function toggleStation(station, marker, group) {
     if (visitedStations.has(station.id)) {
@@ -175,8 +189,7 @@ function toggleStation(station, marker, group) {
         saveVisitedStations();
         saveStationRecords();
 
-        marker.classList.add("visited");
-        group.setAttribute("aria-pressed", "true");
+        syncStationMarkers(station.id);
 
         renderStationRecords();
         updateStatistics(currentStations.length);
@@ -200,9 +213,124 @@ function createSvgElement(tag, attributes = {}) {
     return element;
 }
 
+// 依次寻找不与已放置站名相交的位置，并同步调整引导线。
+function placeStationLabels() {
+    if (!mapLayer) return;
+
+    const groups = [...mapLayer.querySelectorAll(".station-group")];
+    const placed = [];
+    const markers = groups.map(group => {
+        const marker = group.querySelector(".station-marker");
+        return {
+            group,
+            x: Number(marker.getAttribute("cx")) - 9,
+            y: Number(marker.getAttribute("cy")) - 9,
+            width: 18,
+            height: 18
+        };
+    });
+    const directions = ["top", "bottom", "left", "right"];
+    const distances = [24, 32, 40, 52, 64, 80, 104, 136, 176, 232, 304, 400];
+    const gap = 6;
+
+    function overlaps(a, b) {
+        return a.x < b.x + b.width + gap &&
+            a.x + a.width + gap > b.x &&
+            a.y < b.y + b.height + gap &&
+            a.y + a.height + gap > b.y;
+    }
+
+    groups.forEach(group => {
+        const marker = group.querySelector(".station-marker");
+        const label = group.querySelector(".station-label");
+        const connector = group.querySelector(".station-connector");
+        const x = Number(marker.getAttribute("cx"));
+        const y = Number(marker.getAttribute("cy"));
+        const preferred = group.getAttribute("data-label-position");
+        const choices = [preferred, ...directions.filter(item => item !== preferred)];
+        let found = false;
+
+        for (const distance of distances) {
+            for (const direction of choices) {
+                let labelX = x;
+                let labelY = y;
+                let anchor = "middle";
+                let lineX1 = x;
+                let lineY1 = y;
+                let lineX2 = x;
+                let lineY2 = y;
+
+                if (direction === "top") {
+                    labelY = y - distance;
+                    lineY1 = y - 10;
+                    lineY2 = labelY + 7;
+                } else if (direction === "bottom") {
+                    labelY = y + distance + 5;
+                    lineY1 = y + 10;
+                    lineY2 = labelY - 17;
+                } else if (direction === "left") {
+                    labelX = x - distance;
+                    labelY = y + 5;
+                    anchor = "end";
+                    lineX1 = x - 10;
+                    lineX2 = labelX + 5;
+                } else {
+                    labelX = x + distance;
+                    labelY = y + 5;
+                    anchor = "start";
+                    lineX1 = x + 10;
+                    lineX2 = labelX - 5;
+                }
+
+                label.setAttribute("x", labelX);
+                label.setAttribute("y", labelY);
+                label.setAttribute("text-anchor", anchor);
+                const box = label.getBBox();
+                if (placed.some(other => overlaps(box, other))) continue;
+                if (markers.some(other => other.group !== group && overlaps(box, other))) continue;
+
+                connector.setAttribute("x1", lineX1);
+                connector.setAttribute("y1", lineY1);
+                connector.setAttribute("x2", lineX2);
+                connector.setAttribute("y2", lineY2);
+                placed.push(box);
+                found = true;
+                break;
+            }
+            if (found) break;
+        }
+
+        if (!found) {
+            // 预设位置都放不下时，扩展画布右侧，仍保证站名不会相互覆盖。
+            const viewBoxRight = metroMap.viewBox.baseVal.x + metroMap.viewBox.baseVal.width;
+            const rightmostLabel = Math.max(
+                viewBoxRight,
+                ...placed.map(box => box.x + box.width)
+            );
+            const labelX = rightmostLabel + gap + 24;
+            label.setAttribute("x", labelX);
+            label.setAttribute("y", y + 5);
+            label.setAttribute("text-anchor", "start");
+            connector.setAttribute("x1", x + 10);
+            connector.setAttribute("y1", y);
+            connector.setAttribute("x2", labelX - 5);
+            connector.setAttribute("y2", y);
+            placed.push(label.getBBox());
+        }
+    });
+
+    // 极端密集区域的站名如果超出原画布，扩大画布以免文字被裁切。
+    const viewBox = metroMap.viewBox.baseVal;
+    const left = Math.min(viewBox.x, ...placed.map(box => box.x - gap));
+    const top = Math.min(viewBox.y, ...placed.map(box => box.y - gap));
+    const right = Math.max(viewBox.x + viewBox.width, ...placed.map(box => box.x + box.width + gap));
+    const bottom = Math.max(viewBox.y + viewBox.height, ...placed.map(box => box.y + box.height + gap));
+    metroMap.setAttribute("viewBox", `${left} ${top} ${right - left} ${bottom - top}`);
+}
+
 //绘制线路图
 
-function renderMetroMap(stations, layout, line, append = false) {
+function renderMetroMap(stations, layout, line, append = false, drawnStations = new Set()) {
     if (!append) {
         metroMap.replaceChildren();
 
@@ -220,7 +348,6 @@ function renderMetroMap(stations, layout, line, append = false) {
     );
 
     if (stations.length === 0) {
-        updateStatistics(0);
         return;
     }
 
@@ -338,35 +465,43 @@ function renderMetroMap(stations, layout, line, append = false) {
 
     // 绘制站点
     stations.forEach((station, index) => {
-        // 全线路模式下，换乘站只绘制一次
-        const existingStation = mapLayer.querySelector(
-            `[data-station-id="${station.id}"]`
-        );
-
-        if (existingStation) {
-            return;
-        }
+        // 同一线路的主线与支线共用换乘站图形。
+        if (drawnStations.has(station.id)) return;
+        drawnStations.add(station.id);
         const position = positions[index];
         const { x, y } = position;
+        const displayName = station.status === "temporarily_closed"
+            ? `${station.name}（暂停服务）`
+            : station.name;
 
-        // 由布局数据决定站名在上方还是下方
-        const labelAbove = position.labelPosition !== "bottom";
-        const labelY = labelAbove ? y - 25 : y + 30;
+        // 布局数据支持站名放在站点的上、下、左、右四侧。
+        const labelPosition = position.labelPosition || "top";
+        const sideLabel = labelPosition === "left" || labelPosition === "right";
+        const labelAbove = labelPosition === "top";
+        const labelX = sideLabel
+            ? x + (labelPosition === "left" ? -24 : 24)
+            : x;
+        const labelY = sideLabel ? y + 5 : (labelAbove ? y - 25 : y + 30);
+        const labelAnchor = labelPosition === "left"
+            ? "end"
+            : (labelPosition === "right" ? "start" : "middle");
 
         const group = createSvgElement("g", {
             "data-station-id": station.id,
+            "data-label-position": labelPosition,
             class: "station-group",
             tabindex: "0",
             role: "button",
-            "aria-label": station.name,
+            "aria-label": displayName,
             "aria-pressed": String(visitedStations.has(station.id))
         });
+        group.style.setProperty("--current-line-color", line.color);
 
         const connector = createSvgElement("line", {
-            x1: x,
-            y1: labelAbove ? y - 9 : y + 9,
-            x2: x,
-            y2: labelAbove ? labelY + 7 : labelY - 17,
+            x1: sideLabel ? x + (labelPosition === "left" ? -9 : 9) : x,
+            y1: sideLabel ? y : (labelAbove ? y - 9 : y + 9),
+            x2: sideLabel ? x + (labelPosition === "left" ? -17 : 17) : x,
+            y2: sideLabel ? y : (labelAbove ? labelY + 7 : labelY - 17),
             class: "station-connector"
         });
 
@@ -393,12 +528,13 @@ function renderMetroMap(stations, layout, line, append = false) {
         );
 
         const label = createSvgElement("text", {
-            x,
+            x: labelX,
             y: labelY,
-            class: "station-label"
+            class: "station-label",
+            "text-anchor": labelAnchor
         });
 
-        label.textContent = station.name;
+        label.textContent = displayName;
 
         group.appendChild(connector);
         group.appendChild(halo);
@@ -419,7 +555,6 @@ function renderMetroMap(stations, layout, line, append = false) {
         mapLayer.appendChild(group);
     });
 
-    updateStatistics(currentStations.length);
 }
 
 
@@ -495,10 +630,14 @@ async function initializeApp() {
             displayMode = displayModeSelect.value;
 
             lineSelect.disabled = displayMode === "all";
+            metroMap.parentElement.classList.toggle("overview-map", displayMode === "all");
         }
 
         displayModeSelect.addEventListener("change", () => {
             updateDisplayMode();
+            mapScale = 1;
+            mapTranslateX = 0;
+            mapTranslateY = 0;
 
             if (displayMode === "all") {
                 renderAllLines(stationMap);
@@ -512,18 +651,9 @@ async function initializeApp() {
         // 选择其他线路时重新绘制
         lineSelect.addEventListener("change", () => {
             currentLineId = lineSelect.value;
-            // 更新页面中显示的线路标题
-            const currentLine = allLines.find(
-                line => line.id === currentLineId
-            );
-
-            const titleElement = document.getElementById("current-line-title");
-
-            // 找到标题元素后才更新，避免报错中断地图切换
-            if (currentLine && titleElement) {
-                titleElement.textContent = currentLine.name;
-            }
-
+            mapScale = 1;
+            mapTranslateX = 0;
+            mapTranslateY = 0;
             try {
                 renderSelectedLine(stationMap);
             } catch (error) {
@@ -587,9 +717,9 @@ function getSvgPoint(event) {
 
 // 鼠标滚轮缩放
 function handleMapWheel(event) {
+    // 普通滚轮留给页面滚动；按住 Ctrl 时才缩放地图。
+    if (!event.ctrlKey || !mapLayer) return;
     event.preventDefault();
-
-    if (!mapLayer) return;
 
     const mousePoint = getSvgPoint(event);
 
@@ -727,6 +857,22 @@ function openStationRecord(station, marker, group) {
 
     recordDialog.showModal();
 }
+
+function renderLineSegments(line, layout, stationMap, append) {
+    const drawnStations = new Set();
+    const segments = line.segments || [line.stationIds];
+
+    segments.forEach((ids, index) => {
+        const stations = ids.map(id => {
+            const station = stationMap.get(id);
+            if (!station) throw new Error(`找不到车站数据：${id}`);
+            return station;
+        });
+
+        renderMetroMap(stations, layout, line, append || index > 0, drawnStations);
+    });
+}
+
 function renderSelectedLine(stationMap) {
     const line = allLines.find(
         item => item.id === currentLineId
@@ -755,22 +901,18 @@ function renderSelectedLine(stationMap) {
     });
 
     currentStations = orderedStations;
-    renderMetroMap(orderedStations, layout, line);
+    currentLineTitle.textContent = line.name;
+    renderLineSegments(line, layout, stationMap, false);
 
 
     if (layout.viewBox) {
         metroMap.setAttribute("viewBox", layout.viewBox);
     }
+    placeStationLabels();
+    updateStatistics(currentStations.length);
 }
 // 绘制全部线路
 function renderAllLines(stationMap) {
-    const layout = allLayouts.all;
-
-
-    if (!layout || !layout.stations) {
-        throw new Error("layouts.json 中缺少 all 布局数据。");
-    }
-
     // 合并所有线路的站点，并按 ID 去重
     const stationIds = new Set(
         allLines.flatMap(line => line.stationIds)
@@ -785,6 +927,7 @@ function renderAllLines(stationMap) {
 
         return station;
     });
+    currentLineTitle.textContent = "全部线路";
 
     metroMap.replaceChildren();
 
@@ -795,30 +938,43 @@ function renderAllLines(stationMap) {
     metroMap.appendChild(mapLayer);
     updateMapTransform();
 
-    // 使用全部线路布局
-    if (layout.viewBox) {
-        metroMap.setAttribute("viewBox", layout.viewBox);
-    }
-
-    // 依次绘制每条线路
+    // 每条线路使用独立的示意图区域，避免新增线路挤成一团。
+    let panelTop = 0;
     allLines.forEach(line => {
-        const lineLayout = {
-            ...layout,
-            stations: layout.stations
-        };
+        const sourceLayout = allLayouts[line.id];
+        if (!sourceLayout?.stations || !sourceLayout.viewBox) {
+            throw new Error(`layouts.json 中缺少 ${line.id} 的布局数据。`);
+        }
 
-        const stations = line.stationIds.map(id => {
-            const station = stationMap.get(id);
-
-            if (!station) {
-                throw new Error(`找不到车站数据：${id}`);
-            }
-
-            return station;
+        const [sourceX, sourceY, sourceWidth, sourceHeight] =
+            sourceLayout.viewBox.split(/\s+/).map(Number);
+        const positions = {};
+        line.stationIds.forEach(id => {
+            const position = sourceLayout.stations[id];
+            if (!position) throw new Error(`布局文件缺少站点：${id}`);
+            positions[id] = {
+                ...position,
+                x: 50 + (position.x - sourceX) * 1500 / sourceWidth,
+                y: panelTop + 80 + position.y - sourceY
+            };
         });
 
-        renderMetroMap(stations, lineLayout, line, true);
+        const title = createSvgElement("text", {
+            x: 48,
+            y: panelTop + 42,
+            fill: line.color,
+            "font-size": 26,
+            "font-weight": 700
+        });
+        title.textContent = line.name;
+        mapLayer.appendChild(title);
+
+        renderLineSegments(line, { stations: positions }, stationMap, true);
+        panelTop += sourceHeight + 160;
     });
+
+    metroMap.setAttribute("viewBox", `0 0 1600 ${panelTop}`);
+    placeStationLabels();
 
     updateStatistics(currentStations.length);
 }
@@ -856,7 +1012,7 @@ saveRecordButton.addEventListener("click", () => {
 cancelVisitButton.addEventListener("click", () => {
     if (!editingStation) return;
 
-    const { station, marker, group } = editingStation;
+    const { station } = editingStation;
 
     visitedStations.delete(station.id);
     delete stationRecords[station.id];
@@ -865,13 +1021,7 @@ cancelVisitButton.addEventListener("click", () => {
     saveStationRecords();
     renderStationRecords();
 
-    if (marker) {
-        marker.classList.remove("visited");
-    }
-
-    if (group) {
-        group.setAttribute("aria-pressed", "false");
-    }
+    syncStationMarkers(station.id);
 
     updateStatistics(currentStations.length);
 
