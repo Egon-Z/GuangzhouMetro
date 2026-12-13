@@ -210,7 +210,7 @@
         }
     },
     "all": {
-        "viewBox": "0 0 7350 5300",
+        "viewBox": "-2900 100 12860 5200",
         "stations": {
             "xilang": {
                 "x": 975,
@@ -1141,6 +1141,666 @@
                 "x": 4230,
                 "y": 2504,
                 "labelPosition": "bottom"
+            },
+            "line_9_187": {
+                "x": 2583,
+                "y": 552,
+                "labelPosition": "left"
+            },
+            "line_9_188": {
+                "x": 3140,
+                "y": 624,
+                "labelPosition": "right"
+            },
+            "line_9_189": {
+                "x": 3698,
+                "y": 696,
+                "labelPosition": "left"
+            },
+            "line_9_190": {
+                "x": 4255,
+                "y": 768,
+                "labelPosition": "right"
+            },
+            "line_9_191": {
+                "x": 4813,
+                "y": 840,
+                "labelPosition": "left"
+            },
+            "line_9_192": {
+                "x": 5370,
+                "y": 912,
+                "labelPosition": "right"
+            },
+            "line_9_193": {
+                "x": 5928,
+                "y": 984,
+                "labelPosition": "left"
+            },
+            "line_9_194": {
+                "x": 6485,
+                "y": 1056,
+                "labelPosition": "right"
+            },
+            "line_9_195": {
+                "x": 7043,
+                "y": 1128,
+                "labelPosition": "left"
+            },
+            "line_9_196": {
+                "x": 7600,
+                "y": 1200,
+                "labelPosition": "right"
+            },
+            "line_10_197": {
+                "x": 1185,
+                "y": 2595,
+                "labelPosition": "left"
+            },
+            "line_10_198": {
+                "x": 1395,
+                "y": 2715,
+                "labelPosition": "right"
+            },
+            "line_10_199": {
+                "x": 1605,
+                "y": 2835,
+                "labelPosition": "left"
+            },
+            "line_10_200": {
+                "x": 1815,
+                "y": 2955,
+                "labelPosition": "right"
+            },
+            "line_10_201": {
+                "x": 2179,
+                "y": 2834,
+                "labelPosition": "right"
+            },
+            "line_10_202": {
+                "x": 2334,
+                "y": 2594,
+                "labelPosition": "left"
+            },
+            "line_10_203": {
+                "x": 2488,
+                "y": 2353,
+                "labelPosition": "right"
+            },
+            "line_10_204": {
+                "x": 7840,
+                "y": 1620,
+                "labelPosition": "left"
+            },
+            "line_11_205": {
+                "x": -1700,
+                "y": 1640,
+                "labelPosition": "right"
+            },
+            "line_11_206": {
+                "x": 1265,
+                "y": 2072,
+                "labelPosition": "left"
+            },
+            "line_11_207": {
+                "x": 3955,
+                "y": 2060,
+                "labelPosition": "right"
+            },
+            "line_11_208": {
+                "x": 3875,
+                "y": 1795,
+                "labelPosition": "left"
+            },
+            "line_11_209": {
+                "x": 3698,
+                "y": 1628,
+                "labelPosition": "left"
+            },
+            "line_11_210": {
+                "x": 2861,
+                "y": 1616,
+                "labelPosition": "right"
+            },
+            "line_11_211": {
+                "x": 2647,
+                "y": 1655,
+                "labelPosition": "left"
+            },
+            "line_11_212": {
+                "x": 2433,
+                "y": 1695,
+                "labelPosition": "right"
+            },
+            "line_11_213": {
+                "x": 2218,
+                "y": 1734,
+                "labelPosition": "left"
+            },
+            "line_11_214": {
+                "x": 2004,
+                "y": 1773,
+                "labelPosition": "right"
+            },
+            "line_11_215": {
+                "x": 1357,
+                "y": 2076,
+                "labelPosition": "right"
+            },
+            "line_11_216": {
+                "x": 1479,
+                "y": 2406,
+                "labelPosition": "right"
+            },
+            "line_11_217": {
+                "x": 1588,
+                "y": 2505,
+                "labelPosition": "left"
+            },
+            "line_11_218": {
+                "x": 1698,
+                "y": 2604,
+                "labelPosition": "right"
+            },
+            "line_11_219": {
+                "x": 1807,
+                "y": 2702,
+                "labelPosition": "left"
+            },
+            "line_11_220": {
+                "x": 1916,
+                "y": 2801,
+                "labelPosition": "right"
+            },
+            "line_11_221": {
+                "x": 2603,
+                "y": 2789,
+                "labelPosition": "left"
+            },
+            "line_11_222": {
+                "x": 3026,
+                "y": 2745,
+                "labelPosition": "right"
+            },
+            "line_12_223": {
+                "x": 603,
+                "y": 1142,
+                "labelPosition": "left"
+            },
+            "line_12_224": {
+                "x": 906,
+                "y": 1083,
+                "labelPosition": "right"
+            },
+            "line_12_225": {
+                "x": 1413,
+                "y": 1050,
+                "labelPosition": "right"
+            },
+            "line_12_226": {
+                "x": 1617,
+                "y": 1075,
+                "labelPosition": "left"
+            },
+            "line_12_227": {
+                "x": 1821,
+                "y": 1100,
+                "labelPosition": "right"
+            },
+            "line_12_228": {
+                "x": 8320,
+                "y": 2460,
+                "labelPosition": "right"
+            },
+            "line_12_229": {
+                "x": -1950,
+                "y": 2060,
+                "labelPosition": "right"
+            },
+            "line_12_230": {
+                "x": 848,
+                "y": 2309,
+                "labelPosition": "left"
+            },
+            "line_12_231": {
+                "x": 2455,
+                "y": 2315,
+                "labelPosition": "left"
+            },
+            "line_12_232": {
+                "x": 2845,
+                "y": 2359,
+                "labelPosition": "left"
+            },
+            "line_13_233": {
+                "x": 4190,
+                "y": 2080,
+                "labelPosition": "left"
+            },
+            "line_13_234": {
+                "x": 4754,
+                "y": 2213,
+                "labelPosition": "left"
+            },
+            "line_13_235": {
+                "x": 5629,
+                "y": 2432,
+                "labelPosition": "right"
+            },
+            "line_13_236": {
+                "x": 6012,
+                "y": 2379,
+                "labelPosition": "left"
+            },
+            "line_13_237": {
+                "x": 6756,
+                "y": 2418,
+                "labelPosition": "left"
+            },
+            "line_13_238": {
+                "x": 7117,
+                "y": 2510,
+                "labelPosition": "right"
+            },
+            "line_13_239": {
+                "x": 7478,
+                "y": 2603,
+                "labelPosition": "left"
+            },
+            "line_13_240": {
+                "x": 7838,
+                "y": 2695,
+                "labelPosition": "right"
+            },
+            "line_13_241": {
+                "x": 8199,
+                "y": 2788,
+                "labelPosition": "left"
+            },
+            "line_13_242": {
+                "x": 8560,
+                "y": 2880,
+                "labelPosition": "right"
+            },
+            "line_14_243": {
+                "x": -2450,
+                "y": 2900,
+                "labelPosition": "right"
+            },
+            "line_14_244": {
+                "x": -314,
+                "y": 2000,
+                "labelPosition": "left"
+            },
+            "line_14_245": {
+                "x": 1862,
+                "y": 1030,
+                "labelPosition": "left"
+            },
+            "line_14_246": {
+                "x": 1903,
+                "y": 960,
+                "labelPosition": "right"
+            },
+            "line_14_247": {
+                "x": 1943,
+                "y": 890,
+                "labelPosition": "left"
+            },
+            "line_14_248": {
+                "x": 1984,
+                "y": 820,
+                "labelPosition": "right"
+            },
+            "line_14_249": {
+                "x": 2590,
+                "y": 963,
+                "labelPosition": "right"
+            },
+            "line_14_250": {
+                "x": 3154,
+                "y": 1175,
+                "labelPosition": "left"
+            },
+            "line_14_251": {
+                "x": 3719,
+                "y": 1388,
+                "labelPosition": "right"
+            },
+            "line_14_252": {
+                "x": 4283,
+                "y": 1600,
+                "labelPosition": "left"
+            },
+            "line_14_253": {
+                "x": 4848,
+                "y": 1813,
+                "labelPosition": "right"
+            },
+            "line_14_254": {
+                "x": 5413,
+                "y": 2025,
+                "labelPosition": "left"
+            },
+            "line_14_255": {
+                "x": 5977,
+                "y": 2238,
+                "labelPosition": "right"
+            },
+            "line_14_256": {
+                "x": 6542,
+                "y": 2450,
+                "labelPosition": "left"
+            },
+            "line_14_257": {
+                "x": 7106,
+                "y": 2663,
+                "labelPosition": "right"
+            },
+            "line_14_258": {
+                "x": 7671,
+                "y": 2875,
+                "labelPosition": "left"
+            },
+            "line_14_259": {
+                "x": 8235,
+                "y": 3088,
+                "labelPosition": "right"
+            },
+            "line_14_260": {
+                "x": 8800,
+                "y": 3300,
+                "labelPosition": "left"
+            },
+            "line_14_261": {
+                "x": 6291,
+                "y": 2356,
+                "labelPosition": "left"
+            },
+            "line_14_262": {
+                "x": 6604,
+                "y": 2474,
+                "labelPosition": "right"
+            },
+            "line_14_263": {
+                "x": 6918,
+                "y": 2592,
+                "labelPosition": "left"
+            },
+            "line_14_264": {
+                "x": 7232,
+                "y": 2710,
+                "labelPosition": "right"
+            },
+            "line_14_265": {
+                "x": 7545,
+                "y": 2828,
+                "labelPosition": "left"
+            },
+            "line_14_266": {
+                "x": 7859,
+                "y": 2946,
+                "labelPosition": "right"
+            },
+            "line_14_267": {
+                "x": 8173,
+                "y": 3064,
+                "labelPosition": "left"
+            },
+            "line_14_268": {
+                "x": 8486,
+                "y": 3182,
+                "labelPosition": "right"
+            },
+            "line_14_269": {
+                "x": 8800,
+                "y": 3345,
+                "labelPosition": "left"
+            },
+            "line_18_270": {
+                "x": -2700,
+                "y": 3320,
+                "labelPosition": "right"
+            },
+            "line_18_271": {
+                "x": 998,
+                "y": 2392,
+                "labelPosition": "left"
+            },
+            "line_18_272": {
+                "x": 6245,
+                "y": 3585,
+                "labelPosition": "right"
+            },
+            "line_18_273": {
+                "x": 9040,
+                "y": 3720,
+                "labelPosition": "left"
+            },
+            "line_21_274": {
+                "x": 4190,
+                "y": 1968,
+                "labelPosition": "left"
+            },
+            "line_21_275": {
+                "x": 4647,
+                "y": 1642,
+                "labelPosition": "left"
+            },
+            "line_21_276": {
+                "x": 4870,
+                "y": 1409,
+                "labelPosition": "right"
+            },
+            "line_21_277": {
+                "x": 5092,
+                "y": 1176,
+                "labelPosition": "left"
+            },
+            "line_21_278": {
+                "x": 5315,
+                "y": 943,
+                "labelPosition": "right"
+            },
+            "line_21_279": {
+                "x": 6698,
+                "y": 1223,
+                "labelPosition": "left"
+            },
+            "line_21_280": {
+                "x": 7399,
+                "y": 1930,
+                "labelPosition": "right"
+            },
+            "line_21_281": {
+                "x": 8099,
+                "y": 2638,
+                "labelPosition": "left"
+            },
+            "line_21_282": {
+                "x": 8869,
+                "y": 3459,
+                "labelPosition": "left"
+            },
+            "line_21_283": {
+                "x": 8937,
+                "y": 3572,
+                "labelPosition": "right"
+            },
+            "line_21_284": {
+                "x": 9006,
+                "y": 3686,
+                "labelPosition": "left"
+            },
+            "line_21_285": {
+                "x": 9074,
+                "y": 3799,
+                "labelPosition": "right"
+            },
+            "line_21_286": {
+                "x": 9143,
+                "y": 3913,
+                "labelPosition": "left"
+            },
+            "line_21_287": {
+                "x": 9211,
+                "y": 4026,
+                "labelPosition": "right"
+            },
+            "line_21_288": {
+                "x": 9280,
+                "y": 4140,
+                "labelPosition": "left"
+            },
+            "line_22_289": {
+                "x": 1238,
+                "y": 2888,
+                "labelPosition": "right"
+            },
+            "line_22_290": {
+                "x": 1500,
+                "y": 3300,
+                "labelPosition": "left"
+            },
+            "line_22_291": {
+                "x": 1763,
+                "y": 3713,
+                "labelPosition": "right"
+            },
+            "line_22_292": {
+                "x": 2738,
+                "y": 3788,
+                "labelPosition": "right"
+            },
+            "line_gf_293": {
+                "x": 1971,
+                "y": 3026,
+                "labelPosition": "right"
+            },
+            "line_gf_294": {
+                "x": 1282,
+                "y": 2490,
+                "labelPosition": "right"
+            },
+            "line_gf_295": {
+                "x": 1492,
+                "y": 2622,
+                "labelPosition": "right"
+            },
+            "line_gf_296": {
+                "x": 2009,
+                "y": 2770,
+                "labelPosition": "left"
+            },
+            "line_gf_297": {
+                "x": 2525,
+                "y": 2917,
+                "labelPosition": "right"
+            },
+            "line_gf_298": {
+                "x": 3042,
+                "y": 3064,
+                "labelPosition": "left"
+            },
+            "line_gf_299": {
+                "x": 3559,
+                "y": 3212,
+                "labelPosition": "right"
+            },
+            "line_gf_300": {
+                "x": 4076,
+                "y": 3359,
+                "labelPosition": "left"
+            },
+            "line_gf_301": {
+                "x": 4592,
+                "y": 3506,
+                "labelPosition": "right"
+            },
+            "line_gf_302": {
+                "x": 5109,
+                "y": 3654,
+                "labelPosition": "left"
+            },
+            "line_gf_303": {
+                "x": 5626,
+                "y": 3801,
+                "labelPosition": "right"
+            },
+            "line_gf_304": {
+                "x": 6143,
+                "y": 3949,
+                "labelPosition": "left"
+            },
+            "line_gf_305": {
+                "x": 6659,
+                "y": 4096,
+                "labelPosition": "right"
+            },
+            "line_gf_306": {
+                "x": 7176,
+                "y": 4243,
+                "labelPosition": "left"
+            },
+            "line_gf_307": {
+                "x": 7693,
+                "y": 4391,
+                "labelPosition": "right"
+            },
+            "line_gf_308": {
+                "x": 8210,
+                "y": 4538,
+                "labelPosition": "left"
+            },
+            "line_gf_309": {
+                "x": 8726,
+                "y": 4685,
+                "labelPosition": "right"
+            },
+            "line_gf_310": {
+                "x": 9243,
+                "y": 4833,
+                "labelPosition": "left"
+            },
+            "line_gf_311": {
+                "x": 9760,
+                "y": 4980,
+                "labelPosition": "right"
+            },
+            "line_apm_312": {
+                "x": 3459,
+                "y": 2388,
+                "labelPosition": "left"
+            },
+            "line_apm_313": {
+                "x": 3469,
+                "y": 2505,
+                "labelPosition": "right"
+            },
+            "line_apm_314": {
+                "x": 3478,
+                "y": 2263,
+                "labelPosition": "left"
+            },
+            "line_apm_315": {
+                "x": 3488,
+                "y": 2200,
+                "labelPosition": "right"
+            },
+            "line_apm_316": {
+                "x": 3497,
+                "y": 2138,
+                "labelPosition": "left"
+            },
+            "line_apm_317": {
+                "x": 3506,
+                "y": 2075,
+                "labelPosition": "right"
+            },
+            "line_apm_318": {
+                "x": 3516,
+                "y": 2013,
+                "labelPosition": "left"
             }
         }
     },
@@ -2041,6 +2701,986 @@
                 "x": 1080,
                 "y": 590,
                 "labelPosition": "top"
+            }
+        }
+    },
+    "line_9": {
+        "viewBox": "0 0 1500 600",
+        "stations": {
+            "line_3_03": {
+                "x": 150,
+                "y": 150,
+                "labelPosition": "bottom"
+            },
+            "line_9_187": {
+                "x": 310,
+                "y": 150,
+                "labelPosition": "top"
+            },
+            "line_9_188": {
+                "x": 470,
+                "y": 150,
+                "labelPosition": "bottom"
+            },
+            "line_9_189": {
+                "x": 630,
+                "y": 150,
+                "labelPosition": "top"
+            },
+            "line_9_190": {
+                "x": 790,
+                "y": 150,
+                "labelPosition": "bottom"
+            },
+            "line_9_191": {
+                "x": 950,
+                "y": 150,
+                "labelPosition": "top"
+            },
+            "line_9_192": {
+                "x": 1110,
+                "y": 150,
+                "labelPosition": "bottom"
+            },
+            "line_9_193": {
+                "x": 1270,
+                "y": 150,
+                "labelPosition": "top"
+            },
+            "line_9_194": {
+                "x": 1270,
+                "y": 390,
+                "labelPosition": "bottom"
+            },
+            "line_9_195": {
+                "x": 1110,
+                "y": 390,
+                "labelPosition": "top"
+            },
+            "line_9_196": {
+                "x": 950,
+                "y": 390,
+                "labelPosition": "bottom"
+            }
+        }
+    },
+    "line_10": {
+        "viewBox": "0 0 1500 600",
+        "stations": {
+            "xilang": {
+                "x": 150,
+                "y": 150,
+                "labelPosition": "bottom"
+            },
+            "line_10_197": {
+                "x": 310,
+                "y": 150,
+                "labelPosition": "top"
+            },
+            "line_10_198": {
+                "x": 470,
+                "y": 150,
+                "labelPosition": "bottom"
+            },
+            "line_10_199": {
+                "x": 630,
+                "y": 150,
+                "labelPosition": "top"
+            },
+            "line_10_200": {
+                "x": 790,
+                "y": 150,
+                "labelPosition": "bottom"
+            },
+            "dongxiao_nan": {
+                "x": 950,
+                "y": 150,
+                "labelPosition": "top"
+            },
+            "line_10_201": {
+                "x": 1110,
+                "y": 150,
+                "labelPosition": "bottom"
+            },
+            "line_10_202": {
+                "x": 1270,
+                "y": 150,
+                "labelPosition": "top"
+            },
+            "line_10_203": {
+                "x": 1270,
+                "y": 390,
+                "labelPosition": "bottom"
+            },
+            "line_6_13": {
+                "x": 1110,
+                "y": 390,
+                "labelPosition": "top"
+            },
+            "line_5_12": {
+                "x": 950,
+                "y": 390,
+                "labelPosition": "bottom"
+            },
+            "line_10_204": {
+                "x": 790,
+                "y": 390,
+                "labelPosition": "top"
+            }
+        }
+    },
+    "line_11": {
+        "viewBox": "0 0 1600 1400",
+        "stations": {
+            "line_11_205": {
+                "x": 1450,
+                "y": 700,
+                "labelPosition": "bottom"
+            },
+            "line_11_206": {
+                "x": 1435.7959404769736,
+                "y": 814.3514299497676,
+                "labelPosition": "bottom"
+            },
+            "line_8_27": {
+                "x": 1393.8045474676906,
+                "y": 923.70515369169,
+                "labelPosition": "bottom"
+            },
+            "line_5_16": {
+                "x": 1325.8610463437158,
+                "y": 1023.2818887608603,
+                "labelPosition": "bottom"
+            },
+            "line_11_207": {
+                "x": 1234.9348941332578,
+                "y": 1108.7296540125667,
+                "labelPosition": "bottom"
+            },
+            "line_11_208": {
+                "x": 1125,
+                "y": 1176.3139720814413,
+                "labelPosition": "bottom"
+            },
+            "line_3_32": {
+                "x": 1000.8610463437159,
+                "y": 1223.0810839623346,
+                "labelPosition": "bottom"
+            },
+            "line_11_209": {
+                "x": 867.9435011239748,
+                "y": 1246.9870424525502,
+                "labelPosition": "bottom"
+            },
+            "guangzhou_east": {
+                "x": 732.0564988760253,
+                "y": 1246.9870424525502,
+                "labelPosition": "bottom"
+            },
+            "line_6_18": {
+                "x": 599.1389536562842,
+                "y": 1223.0810839623346,
+                "labelPosition": "bottom"
+            },
+            "line_11_210": {
+                "x": 475.00000000000017,
+                "y": 1176.3139720814413,
+                "labelPosition": "bottom"
+            },
+            "line_11_211": {
+                "x": 365.0651058667424,
+                "y": 1108.729654012567,
+                "labelPosition": "bottom"
+            },
+            "line_11_212": {
+                "x": 274.13895365628423,
+                "y": 1023.2818887608603,
+                "labelPosition": "bottom"
+            },
+            "line_11_213": {
+                "x": 206.19545253230933,
+                "y": 923.70515369169,
+                "labelPosition": "bottom"
+            },
+            "line_11_214": {
+                "x": 164.20405952302633,
+                "y": 814.3514299497676,
+                "labelPosition": "bottom"
+            },
+            "line_8_11": {
+                "x": 150,
+                "y": 700.0000000000003,
+                "labelPosition": "top"
+            },
+            "line_5_03": {
+                "x": 164.20405952302633,
+                "y": 585.6485700502325,
+                "labelPosition": "top"
+            },
+            "line_6_06": {
+                "x": 206.19545253230945,
+                "y": 476.29484630830984,
+                "labelPosition": "top"
+            },
+            "line_11_215": {
+                "x": 274.1389536562841,
+                "y": 376.71811123913983,
+                "labelPosition": "top"
+            },
+            "fangcun": {
+                "x": 365.065105866742,
+                "y": 291.2703459874333,
+                "labelPosition": "top"
+            },
+            "line_11_216": {
+                "x": 474.9999999999997,
+                "y": 223.68602791855892,
+                "labelPosition": "top"
+            },
+            "line_11_217": {
+                "x": 599.1389536562841,
+                "y": 176.91891603766555,
+                "labelPosition": "top"
+            },
+            "line_11_218": {
+                "x": 732.0564988760248,
+                "y": 153.01295754744967,
+                "labelPosition": "top"
+            },
+            "line_11_219": {
+                "x": 867.9435011239744,
+                "y": 153.01295754744967,
+                "labelPosition": "top"
+            },
+            "line_11_220": {
+                "x": 1000.8610463437157,
+                "y": 176.91891603766544,
+                "labelPosition": "top"
+            },
+            "jiangtai_lu": {
+                "x": 1125,
+                "y": 223.68602791855875,
+                "labelPosition": "top"
+            },
+            "line_10_201": {
+                "x": 1234.934894133258,
+                "y": 291.2703459874333,
+                "labelPosition": "top"
+            },
+            "line_11_221": {
+                "x": 1325.8610463437158,
+                "y": 376.71811123913966,
+                "labelPosition": "top"
+            },
+            "line_11_222": {
+                "x": 1393.8045474676906,
+                "y": 476.29484630830996,
+                "labelPosition": "top"
+            },
+            "line_3_19": {
+                "x": 1435.7959404769736,
+                "y": 585.6485700502326,
+                "labelPosition": "top"
+            }
+        }
+    },
+    "line_12": {
+        "viewBox": "0 0 1500 840",
+        "stations": {
+            "line_6_01": {
+                "x": 150,
+                "y": 150,
+                "labelPosition": "bottom"
+            },
+            "line_12_223": {
+                "x": 310,
+                "y": 150,
+                "labelPosition": "top"
+            },
+            "line_12_224": {
+                "x": 470,
+                "y": 150,
+                "labelPosition": "bottom"
+            },
+            "line_8_06": {
+                "x": 630,
+                "y": 150,
+                "labelPosition": "top"
+            },
+            "line_12_225": {
+                "x": 790,
+                "y": 150,
+                "labelPosition": "bottom"
+            },
+            "line_12_226": {
+                "x": 950,
+                "y": 150,
+                "labelPosition": "top"
+            },
+            "line_12_227": {
+                "x": 1110,
+                "y": 150,
+                "labelPosition": "bottom"
+            },
+            "baiyun_culture_square": {
+                "x": 1270,
+                "y": 150,
+                "labelPosition": "top"
+            },
+            "line_12_228": {
+                "x": 1270,
+                "y": 390,
+                "labelPosition": "bottom"
+            },
+            "line_12_229": {
+                "x": 1110,
+                "y": 390,
+                "labelPosition": "top"
+            },
+            "line_12_230": {
+                "x": 950,
+                "y": 390,
+                "labelPosition": "bottom"
+            },
+            "line_8_24": {
+                "x": 790,
+                "y": 390,
+                "labelPosition": "top"
+            },
+            "line_12_231": {
+                "x": 630,
+                "y": 390,
+                "labelPosition": "bottom"
+            },
+            "line_11_206": {
+                "x": 470,
+                "y": 390,
+                "labelPosition": "top"
+            },
+            "line_12_232": {
+                "x": 310,
+                "y": 390,
+                "labelPosition": "bottom"
+            },
+            "line_4_05": {
+                "x": 150,
+                "y": 390,
+                "labelPosition": "top"
+            },
+            "line_4_06": {
+                "x": 150,
+                "y": 630,
+                "labelPosition": "bottom"
+            },
+            "line_4_07": {
+                "x": 310,
+                "y": 630,
+                "labelPosition": "top"
+            }
+        }
+    },
+    "line_13": {
+        "viewBox": "0 0 1500 600",
+        "stations": {
+            "line_11_207": {
+                "x": 150,
+                "y": 150,
+                "labelPosition": "bottom"
+            },
+            "line_13_233": {
+                "x": 310,
+                "y": 150,
+                "labelPosition": "top"
+            },
+            "line_4_02": {
+                "x": 470,
+                "y": 150,
+                "labelPosition": "bottom"
+            },
+            "line_13_234": {
+                "x": 630,
+                "y": 150,
+                "labelPosition": "top"
+            },
+            "line_5_21": {
+                "x": 790,
+                "y": 150,
+                "labelPosition": "bottom"
+            },
+            "line_7_20": {
+                "x": 950,
+                "y": 150,
+                "labelPosition": "top"
+            },
+            "line_13_235": {
+                "x": 1110,
+                "y": 150,
+                "labelPosition": "bottom"
+            },
+            "line_13_236": {
+                "x": 1270,
+                "y": 150,
+                "labelPosition": "top"
+            },
+            "line_5_27": {
+                "x": 1270,
+                "y": 390,
+                "labelPosition": "bottom"
+            },
+            "line_13_237": {
+                "x": 1110,
+                "y": 390,
+                "labelPosition": "top"
+            },
+            "line_13_238": {
+                "x": 950,
+                "y": 390,
+                "labelPosition": "bottom"
+            },
+            "line_13_239": {
+                "x": 790,
+                "y": 390,
+                "labelPosition": "top"
+            },
+            "line_13_240": {
+                "x": 630,
+                "y": 390,
+                "labelPosition": "bottom"
+            },
+            "line_13_241": {
+                "x": 470,
+                "y": 390,
+                "labelPosition": "top"
+            },
+            "line_13_242": {
+                "x": 310,
+                "y": 390,
+                "labelPosition": "bottom"
+            }
+        }
+    },
+    "line_14": {
+        "viewBox": "0 0 1500 1080",
+        "stations": {
+            "line_14_243": {
+                "x": 150,
+                "y": 150,
+                "labelPosition": "bottom"
+            },
+            "line_14_244": {
+                "x": 310,
+                "y": 150,
+                "labelPosition": "top"
+            },
+            "line_12_227": {
+                "x": 470,
+                "y": 150,
+                "labelPosition": "bottom"
+            },
+            "line_14_245": {
+                "x": 630,
+                "y": 150,
+                "labelPosition": "top"
+            },
+            "line_14_246": {
+                "x": 790,
+                "y": 150,
+                "labelPosition": "bottom"
+            },
+            "line_14_247": {
+                "x": 950,
+                "y": 150,
+                "labelPosition": "top"
+            },
+            "line_14_248": {
+                "x": 1110,
+                "y": 150,
+                "labelPosition": "bottom"
+            },
+            "jiahewanggang": {
+                "x": 1270,
+                "y": 150,
+                "labelPosition": "top"
+            },
+            "line_14_249": {
+                "x": 1270,
+                "y": 390,
+                "labelPosition": "bottom"
+            },
+            "line_14_250": {
+                "x": 1110,
+                "y": 390,
+                "labelPosition": "top"
+            },
+            "line_14_251": {
+                "x": 950,
+                "y": 390,
+                "labelPosition": "bottom"
+            },
+            "line_14_252": {
+                "x": 790,
+                "y": 390,
+                "labelPosition": "top"
+            },
+            "line_14_253": {
+                "x": 630,
+                "y": 390,
+                "labelPosition": "bottom"
+            },
+            "line_14_254": {
+                "x": 470,
+                "y": 390,
+                "labelPosition": "top"
+            },
+            "line_14_255": {
+                "x": 310,
+                "y": 390,
+                "labelPosition": "bottom"
+            },
+            "line_14_256": {
+                "x": 150,
+                "y": 390,
+                "labelPosition": "top"
+            },
+            "line_14_257": {
+                "x": 150,
+                "y": 630,
+                "labelPosition": "bottom"
+            },
+            "line_14_258": {
+                "x": 310,
+                "y": 630,
+                "labelPosition": "top"
+            },
+            "line_14_259": {
+                "x": 470,
+                "y": 630,
+                "labelPosition": "bottom"
+            },
+            "line_14_260": {
+                "x": 630,
+                "y": 630,
+                "labelPosition": "top"
+            },
+            "line_14_261": {
+                "x": 790,
+                "y": 630,
+                "labelPosition": "bottom"
+            },
+            "line_14_262": {
+                "x": 950,
+                "y": 630,
+                "labelPosition": "top"
+            },
+            "line_14_263": {
+                "x": 1110,
+                "y": 630,
+                "labelPosition": "bottom"
+            },
+            "line_14_264": {
+                "x": 1270,
+                "y": 630,
+                "labelPosition": "top"
+            },
+            "line_14_265": {
+                "x": 1270,
+                "y": 870,
+                "labelPosition": "bottom"
+            },
+            "line_14_266": {
+                "x": 1110,
+                "y": 870,
+                "labelPosition": "top"
+            },
+            "line_14_267": {
+                "x": 950,
+                "y": 870,
+                "labelPosition": "bottom"
+            },
+            "line_14_268": {
+                "x": 790,
+                "y": 870,
+                "labelPosition": "top"
+            },
+            "line_14_269": {
+                "x": 630,
+                "y": 870,
+                "labelPosition": "bottom"
+            }
+        }
+    },
+    "line_18": {
+        "viewBox": "0 0 1500 360",
+        "stations": {
+            "line_18_270": {
+                "x": 150,
+                "y": 150,
+                "labelPosition": "bottom"
+            },
+            "line_8_25": {
+                "x": 310,
+                "y": 150,
+                "labelPosition": "top"
+            },
+            "line_11_205": {
+                "x": 470,
+                "y": 150,
+                "labelPosition": "bottom"
+            },
+            "line_18_271": {
+                "x": 630,
+                "y": 150,
+                "labelPosition": "top"
+            },
+            "line_7_14": {
+                "x": 790,
+                "y": 150,
+                "labelPosition": "bottom"
+            },
+            "line_3_25": {
+                "x": 950,
+                "y": 150,
+                "labelPosition": "top"
+            },
+            "line_18_272": {
+                "x": 1110,
+                "y": 150,
+                "labelPosition": "bottom"
+            },
+            "line_18_273": {
+                "x": 1270,
+                "y": 150,
+                "labelPosition": "top"
+            }
+        }
+    },
+    "line_21": {
+        "viewBox": "0 0 1500 840",
+        "stations": {
+            "line_11_207": {
+                "x": 150,
+                "y": 150,
+                "labelPosition": "bottom"
+            },
+            "line_21_274": {
+                "x": 310,
+                "y": 150,
+                "labelPosition": "top"
+            },
+            "line_4_01": {
+                "x": 470,
+                "y": 150,
+                "labelPosition": "bottom"
+            },
+            "line_21_275": {
+                "x": 630,
+                "y": 150,
+                "labelPosition": "top"
+            },
+            "line_21_276": {
+                "x": 790,
+                "y": 150,
+                "labelPosition": "bottom"
+            },
+            "line_21_277": {
+                "x": 950,
+                "y": 150,
+                "labelPosition": "top"
+            },
+            "line_21_278": {
+                "x": 1110,
+                "y": 150,
+                "labelPosition": "bottom"
+            },
+            "line_6_30": {
+                "x": 1270,
+                "y": 150,
+                "labelPosition": "top"
+            },
+            "line_7_26": {
+                "x": 1270,
+                "y": 390,
+                "labelPosition": "bottom"
+            },
+            "line_21_279": {
+                "x": 1110,
+                "y": 390,
+                "labelPosition": "top"
+            },
+            "line_21_280": {
+                "x": 950,
+                "y": 390,
+                "labelPosition": "bottom"
+            },
+            "line_21_281": {
+                "x": 790,
+                "y": 390,
+                "labelPosition": "top"
+            },
+            "line_14_269": {
+                "x": 630,
+                "y": 390,
+                "labelPosition": "bottom"
+            },
+            "line_21_282": {
+                "x": 470,
+                "y": 390,
+                "labelPosition": "top"
+            },
+            "line_21_283": {
+                "x": 310,
+                "y": 390,
+                "labelPosition": "bottom"
+            },
+            "line_21_284": {
+                "x": 150,
+                "y": 390,
+                "labelPosition": "top"
+            },
+            "line_21_285": {
+                "x": 150,
+                "y": 630,
+                "labelPosition": "bottom"
+            },
+            "line_21_286": {
+                "x": 310,
+                "y": 630,
+                "labelPosition": "top"
+            },
+            "line_21_287": {
+                "x": 470,
+                "y": 630,
+                "labelPosition": "bottom"
+            },
+            "line_21_288": {
+                "x": 630,
+                "y": 630,
+                "labelPosition": "top"
+            }
+        }
+    },
+    "line_22": {
+        "viewBox": "0 0 1500 360",
+        "stations": {
+            "fangcun": {
+                "x": 150,
+                "y": 150,
+                "labelPosition": "bottom"
+            },
+            "xilang": {
+                "x": 310,
+                "y": 150,
+                "labelPosition": "top"
+            },
+            "line_22_289": {
+                "x": 470,
+                "y": 150,
+                "labelPosition": "bottom"
+            },
+            "line_22_290": {
+                "x": 630,
+                "y": 150,
+                "labelPosition": "top"
+            },
+            "line_22_291": {
+                "x": 790,
+                "y": 150,
+                "labelPosition": "bottom"
+            },
+            "guangzhou_south": {
+                "x": 950,
+                "y": 150,
+                "labelPosition": "top"
+            },
+            "line_22_292": {
+                "x": 1110,
+                "y": 150,
+                "labelPosition": "bottom"
+            },
+            "line_3_25": {
+                "x": 1270,
+                "y": 150,
+                "labelPosition": "top"
+            }
+        }
+    },
+    "line_gf": {
+        "viewBox": "0 0 1500 1080",
+        "stations": {
+            "line_3_20": {
+                "x": 150,
+                "y": 150,
+                "labelPosition": "bottom"
+            },
+            "nanzhou": {
+                "x": 310,
+                "y": 150,
+                "labelPosition": "top"
+            },
+            "line_gf_293": {
+                "x": 470,
+                "y": 150,
+                "labelPosition": "bottom"
+            },
+            "line_11_220": {
+                "x": 630,
+                "y": 150,
+                "labelPosition": "top"
+            },
+            "line_8_17": {
+                "x": 790,
+                "y": 150,
+                "labelPosition": "bottom"
+            },
+            "line_11_217": {
+                "x": 950,
+                "y": 150,
+                "labelPosition": "top"
+            },
+            "line_gf_294": {
+                "x": 1110,
+                "y": 150,
+                "labelPosition": "bottom"
+            },
+            "xilang": {
+                "x": 1270,
+                "y": 150,
+                "labelPosition": "top"
+            },
+            "line_gf_295": {
+                "x": 1270,
+                "y": 390,
+                "labelPosition": "bottom"
+            },
+            "line_gf_296": {
+                "x": 1110,
+                "y": 390,
+                "labelPosition": "top"
+            },
+            "line_gf_297": {
+                "x": 950,
+                "y": 390,
+                "labelPosition": "bottom"
+            },
+            "line_gf_298": {
+                "x": 790,
+                "y": 390,
+                "labelPosition": "top"
+            },
+            "line_gf_299": {
+                "x": 630,
+                "y": 390,
+                "labelPosition": "bottom"
+            },
+            "line_gf_300": {
+                "x": 470,
+                "y": 390,
+                "labelPosition": "top"
+            },
+            "line_gf_301": {
+                "x": 310,
+                "y": 390,
+                "labelPosition": "bottom"
+            },
+            "line_gf_302": {
+                "x": 150,
+                "y": 390,
+                "labelPosition": "top"
+            },
+            "line_gf_303": {
+                "x": 150,
+                "y": 630,
+                "labelPosition": "bottom"
+            },
+            "line_gf_304": {
+                "x": 310,
+                "y": 630,
+                "labelPosition": "top"
+            },
+            "line_gf_305": {
+                "x": 470,
+                "y": 630,
+                "labelPosition": "bottom"
+            },
+            "line_gf_306": {
+                "x": 630,
+                "y": 630,
+                "labelPosition": "top"
+            },
+            "line_gf_307": {
+                "x": 790,
+                "y": 630,
+                "labelPosition": "bottom"
+            },
+            "line_gf_308": {
+                "x": 950,
+                "y": 630,
+                "labelPosition": "top"
+            },
+            "line_gf_309": {
+                "x": 1110,
+                "y": 630,
+                "labelPosition": "bottom"
+            },
+            "line_gf_310": {
+                "x": 1270,
+                "y": 630,
+                "labelPosition": "top"
+            },
+            "line_gf_311": {
+                "x": 1270,
+                "y": 870,
+                "labelPosition": "bottom"
+            }
+        }
+    },
+    "line_apm": {
+        "viewBox": "0 0 1500 600",
+        "stations": {
+            "line_3_17": {
+                "x": 150,
+                "y": 150,
+                "labelPosition": "bottom"
+            },
+            "line_apm_312": {
+                "x": 310,
+                "y": 150,
+                "labelPosition": "top"
+            },
+            "line_apm_313": {
+                "x": 470,
+                "y": 150,
+                "labelPosition": "bottom"
+            },
+            "line_apm_314": {
+                "x": 630,
+                "y": 150,
+                "labelPosition": "top"
+            },
+            "line_apm_315": {
+                "x": 790,
+                "y": 150,
+                "labelPosition": "bottom"
+            },
+            "line_apm_316": {
+                "x": 950,
+                "y": 150,
+                "labelPosition": "top"
+            },
+            "line_apm_317": {
+                "x": 1110,
+                "y": 150,
+                "labelPosition": "bottom"
+            },
+            "line_apm_318": {
+                "x": 1270,
+                "y": 150,
+                "labelPosition": "top"
+            },
+            "line_3_14": {
+                "x": 1270,
+                "y": 390,
+                "labelPosition": "bottom"
             }
         }
     }

@@ -33,6 +33,7 @@ let displayMode = "all";
 let allLines = [];
 let allStations = [];
 let allLayouts = {};
+let lineStatisticsExpanded = false;
 let editingStation = null;
 let mapLayer = null;// 地图缩放图层
 // 地图缩放状态
@@ -111,7 +112,7 @@ function updateStatistics(total) {
     // 分别统计每条线路
     lineStatistics.replaceChildren();
 
-    allLines.forEach(line => {
+    allLines.slice(0, lineStatisticsExpanded ? allLines.length : 5).forEach(line => {
 
         const lineTotal = line.stationIds.length;
 
@@ -156,7 +157,18 @@ function updateStatistics(total) {
         lineStatistics.appendChild(row);
 
     });
+    const toggle = document.getElementById("toggle-line-statistics");
+    toggle.hidden = allLines.length <= 5;
+    toggle.setAttribute("aria-expanded", String(lineStatisticsExpanded));
+    toggle.textContent = lineStatisticsExpanded
+        ? "收起（显示前 5 条）"
+        : `展开全部 ${allLines.length} 条线路`;
 }
+
+document.getElementById("toggle-line-statistics").addEventListener("click", () => {
+    lineStatisticsExpanded = !lineStatisticsExpanded;
+    updateStatistics(currentStations.length);
+});
 
 
 // 同一换乘站可能在“全部线路”中出现多次，状态要一起更新。

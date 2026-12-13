@@ -25,6 +25,9 @@
             <h3>各线路打卡进度</h3>
             <div id="line-statistics"></div>
             <div class="map-toolbar">
+                <button id="toggle-line-statistics" type="button" aria-expanded="false" aria-controls="line-statistics">展开全部线路</button>
+            </div>
+            <div class="map-toolbar">
                 <button id="export-records" type="button">导出打卡备份</button>
                 <button id="import-records" type="button">导入备份</button>
                 <input id="backup-file" type="file" accept="application/json,.json" hidden>

@@ -1,23 +1,25 @@
 
 {
   "project": "广州地铁打卡地图",
-  "scope": "广州市内地铁线路",
+  "scope": "广州地铁19条运营线路（含广佛线、APM线及广州地铁跨市区段）",
   "excluded": [
     "城际铁路",
     "佛山地铁",
     "有轨电车"
   ],
-  "dataVersion": "2026-12-12",
+  "dataVersion": "2026-12-13",
   "verificationStatus": "draft",
   "notes": [
-    "已录入1至8号线；3号线含支线，换乘站共用ID，总览为连通示意图。",
+    "已录入1至14、18、21、22号线、广佛线、APM线；3、14号线含支线，11号线为环线，12号线运营段分别绘制。",
     "机场南站因白云机场T1改造暂时停止对外服务，仍保留在线路和历史打卡中",
     "同一换乘站使用同一个站点ID；总览图只显示一次，统计去重",
-    "站序参考高德地图2026年线路页；更多线路与临时运营状态仍需持续核对"
+    "站序参考高德地图2026年线路页；更多线路与临时运营状态仍需持续核对",
+    "12号线中段和13号线二期西段在2026-11-28官方报道中仍计划年底开通，未作为运营段连通。"
   ],
   "sources": [
     "https://ditu.amap.com/ssr/subway/guangzhou-4401",
     "https://static.cninfo.com.cn/finalpage/2026-05-29/1225339298.PDF",
-    "https://www.gzmtr.com/ygwm/xwzx/gsxw/202606/t20260612_86560.html"
+    "https://www.gzmtr.com/ygwm/xwzx/gsxw/202606/t20260612_86560.html",
+    "https://www.guangzhou.gov.cn/content/1dd1e65e-28c9-441a-be95-42286dcf76d8"
   ]
 }
