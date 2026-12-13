@@ -1,0 +1,10 @@
+{
+  "format": "guangzhou-metro-backup",
+  "version": 1,
+  "exportedAt": "2026-12-13T12:00:00.000Z",
+  "visited": ["xilang", "gongyuanqian"],
+  "records": {
+    "xilang": { "date": "2026-12-12", "note": "示例记录：测试西塱站打卡" },
+    "gongyuanqian": { "date": "2026-12-13", "note": "示例记录：测试换乘站只计一次" }
+  }
+}

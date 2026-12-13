@@ -1,0 +1,214 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { createApp, data, read } = require('./helpers/app-harness.cjs');
+const VISITED = 'guangzhouMetroVisited';
+const RECORDS = 'guangzhouMetroRecords';
+const backup = (visited = [], records = {}) => ({ format: 'guangzhou-metro-backup', version: 1, visited, records });
+const saved = app => JSON.parse(app.storage.getItem(VISITED) || '[]');
+const record = app => JSON.parse(app.storage.getItem(RECORDS) || '{}');
+const status = app => app.get('backup-status').textContent;
+
+test('默认总览每个换乘站只绘制一次，总数统计去重', async () => {
+    const app = await createApp();
+    assert.equal(app.get('metro-map').querySelectorAll('.station-group').length, data['./data/stations.json'].length);
+    assert.equal(Number(app.get('total-count').textContent), data['./data/stations.json'].length);
+    assert.equal(app.get('current-line-title').textContent, '全部线路');
+    assert.equal(app.get('line-select').disabled, true);
+});
+test('默认显示5条进度，展开全部，更新后保持状态，再收起', async () => {
+    const app = await createApp();
+    const list = app.get('line-statistics'), toggle = app.get('toggle-line-statistics');
+    assert.equal(list.children.length, 5);
+    assert.equal(toggle.getAttribute('aria-expanded'), 'false');
+    await toggle.click();
+    assert.equal(list.children.length, 19);
+    assert.equal(toggle.getAttribute('aria-expanded'), 'true');
+    await app.group(app.station('西塱').id).click();
+    assert.equal(list.children.length, 19);
+    await toggle.click();
+    assert.equal(list.children.length, 5);
+    assert.equal(toggle.getAttribute('aria-expanded'), 'false');
+});
+test('19条单线均可绘制，标题和总站数跟随切换', async () => {
+    const app = await createApp();
+    for (const line of data['./data/lines.json']) {
+        await app.single(line.id);
+        assert.equal(app.get('current-line-title').textContent, line.name);
+        assert.equal(Number(app.get('total-count').textContent), line.stationIds.length);
+        assert.equal(app.get('metro-map').querySelectorAll('.station-group').length, line.stationIds.length);
+    }
+});
+test('点击未打卡站点会保存记录、更新标记并打开弹窗', async () => {
+    const app = await createApp(), id = app.station('西塱').id;
+    await app.group(id).click();
+    assert.deepEqual(saved(app), [id]);
+    assert.match(record(app)[id].date, /^\d{4}-\d{2}-\d{2}$/);
+    assert.equal(app.group(id).getAttribute('aria-pressed'), 'true');
+    assert.ok(app.group(id).querySelector('.station-marker').classList.contains('visited'));
+    assert.equal(app.get('station-record-dialog').open, true);
+    assert.equal(Number(app.get('visited-count').textContent), 1);
+});
+test('再次点击已打卡站点不会重复计数', async () => {
+    const app = await createApp(), id = app.station('公园前').id;
+    await app.group(id).click(); await app.get('close-record').click(); await app.group(id).click();
+    assert.deepEqual(saved(app), [id]);
+    assert.equal(Number(app.get('visited-count').textContent), 1);
+});
+test('保存日期和备注会去除两端空白，并在重新加载时恢复', async () => {
+    const app = await createApp(), id = app.station('西塱').id;
+    await app.group(id).click();
+    app.get('record-date').value = '2026-12-13'; app.get('record-note').value = '  第一次到访  ';
+    await app.get('save-record').click();
+    assert.deepEqual(record(app)[id], { date: '2026-12-13', note: '第一次到访' });
+    assert.equal(app.get('station-record-dialog').open, false);
+    const reloaded = await createApp({ storage: Object.fromEntries(app.storage.values) });
+    assert.equal(reloaded.group(id).getAttribute('aria-pressed'), 'true');
+    await reloaded.group(id).click();
+    assert.equal(reloaded.get('record-note').value, '第一次到访');
+});
+test('空日期不能保存', async () => {
+    const app = await createApp(), id = app.station('西塱').id;
+    await app.group(id).click(); app.get('record-date').value = '';
+    await app.get('save-record').click();
+    assert.equal(app.alerts.length, 1);
+    assert.equal(app.get('station-record-dialog').open, true);
+});
+test('从历史记录取消打卡同步恢复地图标记和统计', async () => {
+    const app = await createApp(), id = app.station('公园前').id;
+    await app.group(id).click(); await app.get('close-record').click();
+    await app.get('station-record-list').children[0].click();
+    await app.get('cancel-visit').click();
+    assert.deepEqual(saved(app), []);
+    assert.equal(record(app)[id], undefined);
+    assert.equal(app.group(id).getAttribute('aria-pressed'), 'false');
+    assert.equal(app.group(id).querySelector('.station-marker').classList.contains('visited'), false);
+    assert.equal(Number(app.get('visited-count').textContent), 0);
+});
+test('键盘Enter可打卡', async () => {
+    const app = await createApp(), id = app.station('西塱').id;
+    await app.group(id).fire('keydown', { key: 'Enter' });
+    assert.deepEqual(saved(app), [id]);
+});
+test('搜索完整站名定位、高亮，但不自动打卡', async () => {
+    const app = await createApp(), id = app.station('体育西路').id;
+    await app.search('体育西路');
+    assert.equal(app.get('search-results').children.length, 1);
+    assert.ok(app.group(id).classList.contains('search-highlight'));
+    assert.equal(app.group(id).scrolledIntoView, true);
+    assert.deepEqual(saved(app), []);
+});
+test('片段搜索显示多个结果，点击结果定位', async () => {
+    const app = await createApp();
+    await app.search('公园');
+    assert.ok(app.get('search-results').children.length > 1);
+    await app.get('search-results').children[0].click();
+    assert.equal(app.get('metro-map').querySelectorAll('.search-highlight').length, 1);
+});
+test('搜索其他线路站点自动切换到正确线路', async () => {
+    const app = await createApp(); await app.single('line_1');
+    await app.search('万顷沙');
+    assert.equal(app.get('line-select').value, 'line_18');
+    assert.ok(app.group(app.station('万顷沙').id).classList.contains('search-highlight'));
+});
+test('空搜索和无匹配搜索显示提示且没有残留结果', async () => {
+    const app = await createApp(); await app.search('公园'); await app.search(' ');
+    assert.equal(app.get('search-results').children.length, 0);
+    assert.match(app.get('search-results').textContent, /请输入/);
+    await app.search('不存在的测试站');
+    assert.match(app.get('search-results').textContent, /没有找到/);
+});
+test('备份导出包含已保存日期、备注和站点，可再次导入', async () => {
+    const app = await createApp(), id = app.station('西塱').id;
+    await app.group(id).click(); app.get('record-date').value = '2026-12-13'; app.get('record-note').value = '测试备份';
+    await app.get('save-record').click(); await app.get('export-records').click();
+    const payload = JSON.parse(await app.blobs[0].text());
+    assert.equal(payload.format, 'guangzhou-metro-backup');
+    assert.deepEqual(payload.visited, [id]);
+    assert.equal(payload.records[id].note, '测试备份');
+    assert.ok(app.links[0].clicked && app.links[0].download.endsWith('.json'));
+    const restored = await createApp(); await restored.importBackup(payload);
+    assert.deepEqual(saved(restored), [id]); assert.deepEqual(record(restored), payload.records);
+});
+test('项目自带示例备份可导入，换乘站不重复计数', async () => {
+    const app = await createApp();
+    const example = JSON.parse(read('tests/fixtures/sample-backup.json'));
+    await app.importBackup(example);
+    assert.equal(Number(app.get('visited-count').textContent), 2);
+    assert.deepEqual(saved(app).sort(), [...example.visited].sort());
+    assert.deepEqual(record(app), example.records);
+    assert.equal(app.group('gongyuanqian').getAttribute('aria-pressed'), 'true');
+});
+test('合并导入保留已有记录并添加新站点', async () => {
+    const app = await createApp(), a = app.station('西塱').id, b = app.station('公园前').id;
+    await app.group(a).click();
+    const before = record(app)[a];
+    await app.importBackup(backup([a, b], {
+        [a]: { date: '2020-01-01', note: '不能覆盖' }, [b]: { date: '2026-12-13', note: '新记录' }
+    }));
+    assert.deepEqual(record(app)[a], before); assert.equal(record(app)[b].note, '新记录');
+    assert.equal(saved(app).length, 2); assert.match(status(app), /1 个新打卡/);
+});
+test('重复导入不会重复计数，未知站点跳过并提示', async () => {
+    const app = await createApp(), id = app.station('西塱').id;
+    const payload = backup([id, id, 'not-a-real-station']);
+    await app.importBackup(payload); await app.importBackup(payload);
+    assert.deepEqual(saved(app), [id]); assert.match(status(app), /0 个新打卡/); assert.match(status(app), /1 个未收录/);
+});
+test('导入记录中的HTML按文本保存，不创建HTML元素', async () => {
+    const app = await createApp(), id = app.station('西塱').id;
+    const note = '<img src=x onerror=alert(1)>';
+    await app.importBackup(backup([id], { [id]: { date: '2026-12-13', note } }));
+    assert.equal(record(app)[id].note, note);
+    const noteNode = app.get('station-record-list').children[0].querySelector('.station-record-note');
+    assert.equal(noteNode.textContent, note); assert.equal(noteNode.children.length, 0);
+});
+for (const [name, payload] of [
+    ['错误JSON', '{invalid'], ['错误文件类型', {}], ['未来备份版本', { ...backup(), version: 99 }],
+    ['错误站点类型', backup([42])],
+    ['不存在的日期', backup(['xilang'], { xilang: { date: '2026-02-30', note: '' } })],
+    ['缺少备注字段', backup(['xilang'], { xilang: { date: '2026-12-13' } })],
+    ['超长备注', backup(['xilang'], { xilang: { date: '2026-12-13', note: 'a'.repeat(10001) } })]
+]) test(`拒绝${name}，不修改已有记录`, async () => {
+    const app = await createApp(); await app.group(app.station('西塱').id).click();
+    const before = Object.fromEntries(app.storage.values);
+    await app.importBackup(payload);
+    assert.match(status(app), /导入失败/);
+    assert.deepEqual(Object.fromEntries(app.storage.values), before);
+    assert.equal(app.get('backup-file').value, '');
+});
+test('超过5MB的备份不读取、不写入', async () => {
+    const app = await createApp(); await app.importBackup(backup(), 5 * 1024 * 1024 + 1);
+    assert.match(status(app), /超过 5 MB/); assert.equal(app.storage.values.size, 0);
+});
+test('导入第二次写入失败时回滚存储和内存状态', async () => {
+    const app = await createApp(), a = app.station('西塱').id, b = app.station('公园前').id;
+    await app.group(a).click(); const before = Object.fromEntries(app.storage.values);
+    app.storage.failNextKey = RECORDS;
+    await app.importBackup(backup([b]));
+    assert.match(status(app), /导入失败/);
+    assert.deepEqual(Object.fromEntries(app.storage.values), before);
+    assert.equal(app.group(b).getAttribute('aria-pressed'), 'false');
+    assert.equal(Number(app.get('visited-count').textContent), 1);
+});
+test('本地存储JSON损坏时以空记录启动', async () => {
+    const app = await createApp({ storage: { [VISITED]: '{', [RECORDS]: '{' }, allowErrors: true });
+    assert.equal(Number(app.get('visited-count').textContent), 0);
+    assert.equal(app.get('metro-map').querySelectorAll('.station-group').length, data['./data/stations.json'].length);
+});
+test('恢复全图、清晰站名和缩放按钮修改画布尺寸', async () => {
+    const app = await createApp(); await app.get('map-fit').click();
+    const fit = parseFloat(app.get('metro-map').style.width);
+    assert.equal(fit, 876);
+    await app.get('map-zoom-in').click(); assert.ok(parseFloat(app.get('metro-map').style.width) > fit);
+    await app.get('map-zoom-out').click(); assert.equal(parseFloat(app.get('metro-map').style.width), fit);
+    await app.get('map-readable').click();
+    assert.equal(parseFloat(app.get('metro-map').style.width), app.get('metro-map').viewBox.baseVal.width);
+});
+test('普通滚轮滚动页面，Ctrl滚轮才阻止默认行为并缩放地图', async () => {
+    const app = await createApp();
+    const normal = await app.get('metro-map').fire('wheel', { deltaY: -100, ctrlKey: false });
+    assert.equal(normal.defaultPrevented, undefined);
+    const modified = await app.get('metro-map').fire('wheel', { deltaY: -100, ctrlKey: true, clientX: 300, clientY: 200 });
+    assert.equal(modified.defaultPrevented, true);
+    assert.match(app.get('metro-map').querySelector('.map-layer').getAttribute('transform'), /scale\(1\.15\)/);
+});
