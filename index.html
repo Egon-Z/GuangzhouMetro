@@ -24,12 +24,18 @@
 
             <h3>各线路打卡进度</h3>
             <div id="line-statistics"></div>
+            <div class="map-toolbar">
+                <button id="export-records" type="button">导出打卡备份</button>
+                <button id="import-records" type="button">导入备份</button>
+                <input id="backup-file" type="file" accept="application/json,.json" hidden>
+            </div>
+            <p id="backup-status" role="status">记录保存在此浏览器中，建议定期导出备份。</p>
         </section>
 
         <section>
             <!-- 当前线路标题：随线路选择自动更新 -->
             <h2 id="current-line-title">全部线路</h2>
-            <p class="hint">点击站点打卡；总览图可向下滚动，拖动地图可平移，按住 Ctrl 滚轮可缩放。</p>
+            <p class="hint">点击站点打卡；拖动或滑动查看地图，使用按钮调整大小。“清晰站名”适合找站，“恢复全图”查看整体。双圈表示换乘站。</p>
 
 
 
@@ -47,6 +53,18 @@
             </div>
 
 
+            <form id="station-search" class="map-toolbar" role="search">
+                <label for="search-query">搜索站点</label>
+                <input id="search-query" type="search" placeholder="输入站名，如体育西路" autocomplete="off">
+                <button type="submit">搜索</button>
+            </form>
+            <div id="search-results" aria-live="polite"></div>
+            <div class="map-toolbar" aria-label="地图缩放">
+                <button id="map-zoom-in" type="button">放大 ＋</button>
+                <button id="map-zoom-out" type="button">缩小 −</button>
+                <button id="map-fit" type="button">恢复全图</button>
+                <button id="map-readable" type="button">清晰站名</button>
+            </div>
             <div class="map-container">
                 <svg id="metro-map"></svg>
             </div>

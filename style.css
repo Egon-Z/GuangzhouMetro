@@ -477,10 +477,26 @@ main {
 /* 地铁地图交互 */
 #metro-map {
     cursor: grab;
-    touch-action: none;
+    touch-action: pan-x pan-y;
     user-select: none;
 }
 
 #metro-map:active {
     cursor: grabbing;
+}
+
+.map-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 14px 0; }
+.map-toolbar input { flex: 1; min-width: 140px; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; }
+.map-toolbar button, #search-results button { min-height: 44px; padding: 8px 14px; border: 1px solid #cbd5e1; border-radius: 8px; background: white; color: #263238; font: inherit; cursor: pointer; }
+#search-results { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.station-group.search-highlight .station-marker { stroke: #7c3aed; stroke-width: 6; }
+
+@media (max-width: 600px) {
+    .line-selector { display: grid; grid-template-columns: 1fr; gap: 8px; }
+    #line-select, #display-mode { width: 100%; max-width: none; font-size: 16px; }
+    .map-container.overview-map { max-height: 65vh; }
+    .summary { padding: 16px; }
+    .map-toolbar button { flex-grow: 1; }
+    #station-record-dialog { width: 94%; padding: 18px; max-height: 90vh; overflow: auto; }
+    .record-actions button { min-height: 44px; }
 }

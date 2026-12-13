@@ -451,13 +451,24 @@ function renderMetroMap(stations, layout, line, append = false, drawnStations = 
     });
 
     path.style.stroke = line.color;
+    const separation = createSvgElement("path", {
+        d: pathData,
+        fill: "none",
+        stroke: "white",
+        "stroke-width": 10,
+        "stroke-linecap": "round",
+        "stroke-linejoin": "round",
+        "pointer-events": "none"
+    });
 
     // 让所有线路都处于站点图形下方
     const firstStation = mapLayer.querySelector(".station-group");
 
     if (firstStation) {
+        mapLayer.insertBefore(separation, firstStation);
         mapLayer.insertBefore(path, firstStation);
     } else {
+        mapLayer.appendChild(separation);
         mapLayer.appendChild(path);
     }
 
@@ -538,6 +549,12 @@ function renderMetroMap(stations, layout, line, append = false, drawnStations = 
 
         group.appendChild(connector);
         group.appendChild(halo);
+        if (station.lineIds.length > 1) {
+            group.appendChild(createSvgElement("circle", {
+                cx: x, cy: y, r: 12, fill: "white", stroke: "#263238",
+                "stroke-width": 2, "pointer-events": "none"
+            }));
+        }
         group.appendChild(marker);
         group.appendChild(label);
 
@@ -631,7 +648,8 @@ async function initializeApp() {
 
             lineSelect.disabled = displayMode === "all";
             metroMap.parentElement.classList.toggle("overview-map", displayMode === "all");
-            metroMap.style.minWidth = displayMode === "all" ? "4400px" : "";
+            metroMap.style.width = "100%";
+            metroMap.style.minWidth = displayMode === "all" ? `${allLayouts.all.viewBox.split(/\s+/)[2]}px` : "";
         }
 
         displayModeSelect.addEventListener("change", () => {
@@ -652,6 +670,7 @@ async function initializeApp() {
         // 选择其他线路时重新绘制
         lineSelect.addEventListener("change", () => {
             currentLineId = lineSelect.value;
+            metroMap.style.width = "100%";
             mapScale = 1;
             mapTranslateX = 0;
             mapTranslateY = 0;
@@ -753,6 +772,7 @@ let dragOriginY = 0;
 
 // 开始拖动地图
 function startMapDrag(event) {
+    if (event.pointerType === "touch") return;
     // 点击站点时不启动拖动，避免影响站点打卡
     if (event.target.closest(".station-group")) return;
 
@@ -1007,4 +1027,144 @@ cancelVisitButton.addEventListener("click", () => {
 closeRecordButton.addEventListener("click", () => {
     recordDialog.close();
     editingStation = null;
+});
+
+function focusStation(id) {
+    const station = allStations.find(item => item.id === id);
+    if (!station) return;
+    if (!currentStations.some(item => item.id === id)) {
+        currentLineId = station.lineIds[0];
+        lineSelect.value = currentLineId;
+        mapScale = 1;
+        mapTranslateX = 0;
+        mapTranslateY = 0;
+        renderSelectedLine(new Map(allStations.map(item => [item.id, item])));
+    }
+    mapScale = 1;
+    mapTranslateX = 0;
+    mapTranslateY = 0;
+    updateMapTransform();
+    resizeMap(metroMap.viewBox.baseVal.width);
+    mapLayer.querySelectorAll(".search-highlight").forEach(item => item.classList.remove("search-highlight"));
+    const group = [...mapLayer.querySelectorAll(".station-group")]
+        .find(item => item.getAttribute("data-station-id") === id);
+    group?.classList.add("search-highlight");
+    group?.scrollIntoView({ behavior: "smooth", block: "center", inline: "center" });
+    group?.focus({ preventScroll: true });
+}
+
+function resizeMap(width) {
+    const container = metroMap.parentElement;
+    const oldWidth = metroMap.getBoundingClientRect().width;
+    const ratio = width / oldWidth;
+    const centerX = container.scrollLeft + container.clientWidth / 2;
+    const centerY = container.scrollTop + container.clientHeight / 2;
+    mapScale = 1;
+    mapTranslateX = 0;
+    mapTranslateY = 0;
+    updateMapTransform();
+    metroMap.style.minWidth = "0";
+    metroMap.style.width = `${width}px`;
+    container.scrollLeft = Math.max(0, centerX * ratio - container.clientWidth / 2);
+    container.scrollTop = Math.max(0, centerY * ratio - container.clientHeight / 2);
+}
+document.getElementById("map-zoom-in").addEventListener("click", () =>
+    resizeMap(Math.min(10000, metroMap.getBoundingClientRect().width * 1.25)));
+document.getElementById("map-zoom-out").addEventListener("click", () =>
+    resizeMap(Math.max(metroMap.parentElement.clientWidth - 24, metroMap.getBoundingClientRect().width / 1.25)));
+document.getElementById("map-fit").addEventListener("click", () => {
+    resizeMap(metroMap.parentElement.clientWidth - 24);
+    metroMap.parentElement.scrollTo(0, 0);
+});
+document.getElementById("map-readable").addEventListener("click", () =>
+    resizeMap(metroMap.viewBox.baseVal.width));
+
+document.getElementById("station-search").addEventListener("submit", event => {
+    event.preventDefault();
+    const query = document.getElementById("search-query").value.trim();
+    const results = document.getElementById("search-results");
+    results.replaceChildren();
+    if (!query) { results.textContent = "请输入站名。"; return; }
+    const matches = allStations.filter(station => station.name.includes(query));
+    if (!matches.length) { results.textContent = "没有找到站点，请检查站名。"; return; }
+    matches.forEach(station => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = station.name + " · " + station.lineIds.map(id =>
+            allLines.find(line => line.id === id)?.name || id).join(" / ");
+        button.addEventListener("click", () => focusStation(station.id));
+        results.appendChild(button);
+    });
+    const exact = matches.find(station => station.name === query);
+    if (exact || matches.length === 1) focusStation((exact || matches[0]).id);
+});
+
+function validateBackup(data) {
+    if (!data || data.format !== "guangzhou-metro-backup" || data.version !== 1 ||
+        !Array.isArray(data.visited) || !data.records || typeof data.records !== "object" ||
+        Array.isArray(data.records)) throw new Error("不是支持的广州地铁备份文件。");
+    if (data.visited.some(id => typeof id !== "string" || id.length > 100))
+        throw new Error("站点列表格式不正确。");
+    for (const record of Object.values(data.records)) {
+        if (!record || typeof record.date !== "string" || typeof record.note !== "string" ||
+            !/^\d{4}-\d{2}-\d{2}$/.test(record.date) ||
+            Number.isNaN(Date.parse(record.date)) ||
+            new Date(record.date).toISOString().slice(0, 10) !== record.date || record.note.length > 10000)
+            throw new Error("备份中有无效日期或备注。");
+    }
+    return data;
+}
+
+document.getElementById("export-records").addEventListener("click", () => {
+    const backup = { format: "guangzhou-metro-backup", version: 1,
+        exportedAt: new Date().toISOString(), visited: [...visitedStations], records: stationRecords };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `广州地铁打卡备份-${getLocalDate()}.json`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    document.getElementById("backup-status").textContent = "备份下载已启动，请妥善保存文件。";
+});
+document.getElementById("import-records").addEventListener("click", () => document.getElementById("backup-file").click());
+document.getElementById("backup-file").addEventListener("change", async event => {
+    const file = event.target.files[0];
+    if (!file) return;
+    const status = document.getElementById("backup-status");
+    try {
+        if (file.size > 5 * 1024 * 1024) throw new Error("备份文件超过 5 MB。");
+        const data = validateBackup(JSON.parse(await file.text()));
+        const known = new Set(allStations.map(station => station.id));
+        const merged = new Set(visitedStations);
+        const records = { ...stationRecords };
+        let added = 0, skipped = 0;
+        for (const id of new Set(data.visited)) {
+            if (!known.has(id)) { skipped++; continue; }
+            if (!merged.has(id)) added++;
+            merged.add(id);
+            if (!Object.hasOwn(records, id)) records[id] = Object.hasOwn(data.records, id)
+                ? { date: data.records[id].date, note: data.records[id].note }
+                : { date: getLocalDate(), note: "" };
+        }
+        const oldVisited = localStorage.getItem(STORAGE_KEY);
+        const oldRecords = localStorage.getItem(RECORD_STORAGE_KEY);
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify([...merged]));
+            localStorage.setItem(RECORD_STORAGE_KEY, JSON.stringify(records));
+        } catch (error) {
+            if (oldVisited === null) localStorage.removeItem(STORAGE_KEY);
+            else localStorage.setItem(STORAGE_KEY, oldVisited);
+            if (oldRecords === null) localStorage.removeItem(RECORD_STORAGE_KEY);
+            else localStorage.setItem(RECORD_STORAGE_KEY, oldRecords);
+            throw new Error("浏览器存储空间不足，未导入。请先导出备份。");
+        }
+        visitedStations = merged;
+        stationRecords = records;
+        allStations.forEach(station => syncStationMarkers(station.id));
+        renderStationRecords();
+        updateStatistics(currentStations.length);
+        status.textContent = `已合并 ${added} 个新打卡站点，保留已有记录。` +
+            (skipped ? ` ${skipped} 个未收录站点已跳过。` : "");
+    } catch (error) { status.textContent = `导入失败：${error.message}`; }
+    finally { event.target.value = ""; }
 });
