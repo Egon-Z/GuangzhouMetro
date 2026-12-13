@@ -281,3 +281,29 @@ test('零垂直滚轮量不触发缩放，恢复全图后滚轮和按钮仍可�
     await svg.fire('wheel', { ctrlKey: true, deltaY: -100, clientX: 450, clientY: 300 });
     assert.ok(Math.abs(svg.getBoundingClientRect().width - initial * 1.25 * 1.25) < 1e-8);
 });
+
+test('桌面切换窄屏和横竖屏后，全图自动适配宽高', async () => {
+    const app = await createApp(), svg = app.get('metro-map');
+    for (const [width, height] of [[400, 800], [800, 400], [900, 960]]) {
+        app.resizeViewport(width, height);
+        const rect = svg.getBoundingClientRect();
+        const availableHeight = Math.max(240, Math.min(600, height * 0.65) - 24);
+        assert.ok(rect.width <= width - 24 + 0.001);
+        assert.ok(rect.height <= availableHeight + 0.001);
+        assert.equal(svg.parentElement.scrollLeft, 0);
+        assert.equal(svg.parentElement.scrollTop, 0);
+    }
+});
+
+test('已放大时切换窄屏保留相对倍数，随后缩放仍可正常使用', async () => {
+    const app = await createApp(), svg = app.get('metro-map');
+    const originalFit = svg.getBoundingClientRect().width;
+    await app.get('map-zoom-in').click(); await app.get('map-zoom-in').click();
+    const relativeZoom = svg.getBoundingClientRect().width / originalFit;
+    app.resizeViewport(400, 800);
+    const box = svg.viewBox.baseVal;
+    const newFit = Math.min(376, 496 * box.width / box.height);
+    assert.ok(Math.abs(svg.getBoundingClientRect().width / newFit - relativeZoom) < 1e-8);
+    await app.get('map-zoom-out').click(); await app.get('map-fit').click();
+    assert.ok(Math.abs(svg.getBoundingClientRect().width - newFit) < 1e-8);
+});

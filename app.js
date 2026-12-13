@@ -43,6 +43,7 @@ let mapTranslateY = 0;
 
 const ZOOM_FACTOR = 1.25;
 const MAX_READABLE_ZOOM = 3;
+let lastFitMapWidth = 0;
 
 // 读取站点详细记录
 function loadStationRecords() {
@@ -936,6 +937,7 @@ function renderSelectedLine(stationMap) {
         metroMap.setAttribute("viewBox", layout.viewBox);
     }
     placeStationLabels();
+    lastFitMapWidth = getFitMapWidth();
     updateStatistics(currentStations.length);
 }
 // 绘制全部线路
@@ -1063,6 +1065,7 @@ function focusStation(id) {
 
 function resizeMap(width, anchor) {
     const container = metroMap.parentElement;
+    lastFitMapWidth = getFitMapWidth();
     const rect = metroMap.getBoundingClientRect();
     const containerRect = container.getBoundingClientRect();
     const targetWidth = Math.max(getFitMapWidth(), Math.min(
@@ -1111,6 +1114,14 @@ function fitMap() {
     resizeMap(getFitMapWidth());
     metroMap.parentElement.scrollTo(0, 0);
 }
+
+// 适配窗口和手机横竖屏变化；已放大时保留相对于全图的比例。
+globalThis.addEventListener?.("resize", () => {
+    if (!mapLayer || !lastFitMapWidth) return;
+    const relativeZoom = metroMap.getBoundingClientRect().width / lastFitMapWidth;
+    if (Math.abs(relativeZoom - 1) < 0.001) fitMap();
+    else resizeMap(getFitMapWidth() * relativeZoom);
+});
 
 document.getElementById("station-search").addEventListener("submit", event => {
     event.preventDefault();

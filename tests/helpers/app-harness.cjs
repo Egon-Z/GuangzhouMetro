@@ -110,7 +110,10 @@ async function createApp(options = {}) {
         createElement: tag => { const e = new Element(tag); if (tag === 'a') links.push(e); return e; },
         createElementNS: (_, tag) => new Element(tag)
     };
+    const viewportListeners = {};
     const context = vm.createContext({ document, localStorage: storage,
+        innerHeight: 960,
+        addEventListener: (name, handler) => { viewportListeners[name] = handler; },
         fetch: async url => ({ ok: true, text: async () => JSON.stringify(data[url]) }),
         console: { error: (...args) => errors.push(args), warn() {}, log() {} },
         alert: message => alerts.push(message), Blob,
@@ -121,6 +124,11 @@ async function createApp(options = {}) {
     await new Promise(resolve => setImmediate(resolve));
     if (errors.length && !options.allowErrors) throw new Error(`App startup failed: ${errors[0]}`);
     return { get, storage, alerts, errors, blobs, links,
+        resizeViewport(width, height) {
+            get('metro-map').parentElement.clientWidth = width;
+            context.innerHeight = height;
+            viewportListeners.resize?.();
+        },
         evaluate: code => vm.runInContext(code, context),
         station: name => data['./data/stations.json'].find(s => s.name === name),
         group(id) { return get('metro-map').querySelector(`[data-station-id="${id}"]`); },
