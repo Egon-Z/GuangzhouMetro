@@ -2058,7 +2058,7 @@ for (const key of ["plan", "lines"]) {
         openDrawer(dashboard(key + "-panel").hidden || bulkOpen ? key : null));
     dashboard(key + "-close").addEventListener("click", () => openDrawer(null));
 }
-dashboard("search-query").addEventListener("focus", () => openDrawer(null));
+
 dashboard("map-stage").addEventListener("pointerdown", () => openDrawer(null));
 displayModeSelect.addEventListener("change", () => {
     if (displayModeSelect.value === "all" && !dashboard("lines-panel").hidden) openDrawer(null);
@@ -2436,26 +2436,105 @@ function resizeMapViewport() {
 }
 globalThis.addEventListener?.("resize", resizeMapViewport);
 
-document.getElementById("station-search").addEventListener("submit", event => {
-    event.preventDefault();
-    const query = document.getElementById("search-query").value.trim();
-    const results = document.getElementById("search-results");
+const searchInput = dashboard("search-query");
+const searchResults = dashboard("search-results");
+const historyKey = "metroSearchHistory";
+const historyLimit = 8;
+let recentSearches = [];
+try {
+    const saved = JSON.parse(localStorage.getItem(historyKey));
+    if (Array.isArray(saved)) recentSearches = [...new Set(saved.filter(key => typeof key === "string"))];
+} catch { /* Storage may be unavailable. */ }
+
+function saveSearches(keys) {
+    recentSearches = keys.slice(0, historyLimit);
+    try { localStorage.setItem(historyKey, JSON.stringify(recentSearches)); }
+    catch { /* Keep the in-memory list for this session. */ }
+}
+
+function chooseResult(item, isLine) {
+    const key = (isLine ? "line:" : "station:") + item.id;
+    saveSearches([key, ...recentSearches.filter(old => old !== key)]);
+    searchInput.value = "";
+    if (!isLine) return focusStation(item.id);
+    dashboard("station-filter").value = "all";
+    mapLayer.querySelectorAll(".search-highlight").forEach(el => el.classList.remove("search-highlight"));
+    highlighted.delete(item.id);
+    highlightLine(item.id);
+    fitMap();
+}
+
+function searchButton(label, action) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = label;
+    button.addEventListener("click", action);
+    return button;
+}
+
+function showRecentSearches() {
     openDrawer(null);
-    results.hidden = false;
-    results.replaceChildren();
-    if (!query) { results.textContent = "请输入站名。"; return; }
-    const matches = allStations.filter(station => station.name.includes(query));
-    if (!matches.length) { results.textContent = "没有找到站点，请检查站名。"; return; }
-    matches.forEach(station => {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.textContent = station.name + " · " + station.lineIds.map(id =>
+    searchResults.replaceChildren();
+    if (searchInput.value.trim()) return;
+    const available = new Map();
+    for (const line of allLines) available.set("line:" + line.id, line);
+    for (const station of allStations) available.set("station:" + station.id, station);
+    recentSearches = recentSearches.filter(key => available.has(key)).slice(0, historyLimit);
+    if (!recentSearches.length) return;
+    const header = document.createElement("div");
+    header.className = "recent-heading";
+    const title = document.createElement("strong");
+    title.textContent = "最近搜索";
+    header.append(title, searchButton("清空", () => {
+        saveSearches([]);
+        showRecentSearches();
+    }));
+    searchResults.appendChild(header);
+    for (const key of recentSearches) {
+        const item = available.get(key);
+        const isLine = key.startsWith("line:");
+        const row = document.createElement("div");
+        row.className = "recent-entry";
+        const select = searchButton(item.name, () => chooseResult(item, isLine));
+        const remove = searchButton("×", () => {
+            saveSearches(recentSearches.filter(old => old !== key));
+            showRecentSearches();
+        });
+        remove.setAttribute("aria-label", "删除搜索记录 " + item.name);
+        row.append(select, remove);
+        searchResults.appendChild(row);
+    }
+    searchResults.hidden = false;
+}
+for (const event of ["focus", "click", "input"]) searchInput.addEventListener(event, showRecentSearches);
+
+dashboard("station-search").addEventListener("submit", event => {
+    event.preventDefault();
+    const query = searchInput.value.trim();
+    openDrawer(null);
+    searchResults.hidden = false;
+    searchResults.replaceChildren();
+    if (!query) { searchResults.textContent = "请输入站名或线路。"; return; }
+    const normalized = query.toLowerCase().replace(/\s+/g, "");
+    const lines = allLines.filter(line => line.name.toLowerCase().startsWith(normalized));
+    const stations = allStations.filter(station => station.name.includes(query));
+    if (!stations.length && !lines.length) {
+        searchResults.textContent = "没有找到对应的站点或线路。";
+        return;
+    }
+    for (const line of lines) {
+        searchResults.appendChild(searchButton(line.name, () => chooseResult(line, true)));
+    }
+    for (const station of stations) {
+        const label = station.name + " · " + station.lineIds.map(id =>
             allLines.find(line => line.id === id)?.name || id).join(" / ");
-        button.addEventListener("click", () => focusStation(station.id));
-        results.appendChild(button);
-    });
-    const exact = matches.find(station => station.name === query);
-    if (exact || matches.length === 1) focusStation((exact || matches[0]).id);
+        searchResults.appendChild(searchButton(label, () => chooseResult(station, false)));
+    }
+    const exact = stations.find(station => station.name === query);
+    const line = lines.find(item => item.name.toLowerCase().split("（")[0].replace(/号线$/, "") === normalized);
+    if (exact) chooseResult(exact, false);
+    else if (line) chooseResult(line, true);
+    else if (lines.length + stations.length === 1) chooseResult(lines[0] || stations[0], !!lines.length);
 });
 
 function validateBackup(data) {

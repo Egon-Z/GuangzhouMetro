@@ -813,6 +813,14 @@ main { width: auto; margin: 0; padding: var(--top) 0 0; }
 .map-head #plan-toggle { background: #b71737; color: white; border: none; }
 #search-results,.drawer { position: absolute; inset: 68px 16px auto; background: var(--paper); z-index: 6; box-shadow: 0 12px 34px #0c243126; margin: 0; max-height: 70%; overflow-y: auto; border-radius: 14px; }
 #search-results:not(:empty) { padding: 12px; }
+.recent-heading, .recent-entry { display: flex; align-items: center; color: var(--ink); }
+.recent-heading { flex: 0 0 100%; justify-content: space-between; padding-left: 6px; }
+.recent-entry { border: 1px solid var(--edge); border-radius: 24px; overflow: hidden; }
+#search-results :is(.recent-heading,.recent-entry) button { border: none; background: transparent; color: inherit; }
+#search-results :is(.recent-heading,.recent-entry) button:last-child { color: var(--muted); min-width: 44px; }
+#search-results .recent-entry button:first-child { padding-right: 6px; }
+#search-results :is(.recent-heading,.recent-entry) button:hover { background: var(--edge); }
+#search-results button:focus-visible { outline-offset: -3px; }
 .drawer { left: auto; width: min(500px, 100% - 32px); }
 .drawer .line-selector { padding: 10px 0; box-shadow: none; margin-bottom: 0; }
 .drawer .map-line-legend { padding-bottom: 10px; }

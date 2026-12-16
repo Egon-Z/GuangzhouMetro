@@ -1007,3 +1007,43 @@ test('键盘到达边界后提示与按钮一致，搜索和横竖屏变化后�
     assert.equal(app.get('map-zoom-level').textContent, `缩放 ${expected}%`);
     assert.equal(app.get('map-zoom-out').disabled, false);
 });
+
+test('站点与线路搜索历史去重、重载、复选、逐条删除及清空', async () => {
+    const app = await createApp(), key = 'metroSearchHistory';
+    await app.search('公园');
+    await app.search('没有这个站');
+    assert.equal(app.storage.getItem(key), null);
+    await app.search('体育西路');
+    await app.search('3');
+    await app.search('3号线');
+    assert.equal(app.evaluate('highlighted.size'), 1);
+    await app.search('体育西路');
+    const id = app.station('体育西路').id;
+    const next = await createApp({storage: { [key]: app.storage.getItem(key), [VISITED]: JSON.stringify([id]) }});
+    const input = next.get('search-query'), results = next.get('search-results');
+    await input.fire('focus');
+    assert.equal(results.children.length, 3);
+    assert.equal(results.children[1].children[0].textContent, '体育西路');
+    assert.match(results.children[2].children[0].textContent, /^3号线/);
+    await results.children[2].children[0].click();
+    assert.equal(next.evaluate('highlighted.size'), 1);
+    await input.fire('click');
+    await results.children[1].children[1].click();
+    assert.deepEqual(JSON.parse(next.storage.getItem(key)), ['station:' + id]);
+    await results.children[0].children[1].click();
+    assert.equal(results.hidden, true);
+    assert.equal(next.storage.getItem(key), '[]');
+    assert.equal(next.storage.getItem(VISITED), JSON.stringify([id]));
+});
+
+test('搜索历史最多八条，支持数字精确匹配、APM、广佛及写入失败', async () => {
+    const key = 'metroSearchHistory', app = await createApp({storage: {[key]: 'bad json'}});
+    for (const query of ['广佛', 'apm', '2', '3', '4', '5', '6', '7', '1']) await app.search(query);
+    const saved = JSON.parse(app.storage.getItem(key));
+    assert.equal(saved.length, 8);
+    assert.equal(saved[0], 'line:' + data['./data/lines.json'][0].id);
+    app.storage.failNextKey = key;
+    await app.search('广佛');
+    await app.get('search-query').fire('focus');
+    assert.equal(app.get('search-results').children[1].children[0].textContent, '广佛线');
+});
