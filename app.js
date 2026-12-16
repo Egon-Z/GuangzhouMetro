@@ -1523,10 +1523,7 @@ const stationTip = dashboard("station-tip");
 function hideStationTip() {
     stationTip.hidden = true;
 }
-function showStationTip(station, event) {
-    if (recordDialog.open || actionDialog.open || pendingStationTap) return;
-    dashboard("tip-name").textContent = station.name;
-    const lines = dashboard("tip-lines");
+function fillLineBadges(lines, station) {
     lines.replaceChildren();
     for (const line of allLines) {
         if (!station.lineIds.includes(line.id)) continue;
@@ -1535,7 +1532,13 @@ function showStationTip(station, event) {
         badge.textContent = line.name;
         lines.appendChild(badge);
     }
+}
+function showStationTip(station, event) {
+    if (recordDialog.open || actionDialog.open || pendingStationTap) return;
+    dashboard("tip-name").textContent = station.name;
+    fillLineBadges(dashboard("tip-lines"), station);
     const status = [visitedStations.has(station.id) ? "已打卡" : "未打卡"];
+
     if (stationRecords[station.id]?.date) status.push(stationRecords[station.id].date);
     if (favorites.has(station.id)) status.push("★ 已收藏");
     if (station.status === "temporarily_closed") status.push("暂时停用");
@@ -1819,6 +1822,13 @@ function openStationRecord(station, marker, group) {
     const record = stationRecords[station.id] || {};
 
     recordStationName.textContent = station.name || station.id;
+    const lines = dashboard("record-lines");
+    fillLineBadges(lines, station);
+    if (lines.children.length > 1) {
+        const transfer = document.createElement("small");
+        transfer.textContent = lines.children.length + " 线换乘";
+        lines.appendChild(transfer);
+    }
     recordDate.value = record.date || getLocalDate();
     recordNote.value = record.note || "";
 
@@ -2372,7 +2382,7 @@ function updateOverview(scale) {
             }
         }
     }
-    function place(point, title, color) {
+    function place(point, title, color, hub = false) {
         const w = color ? Math.max(18, title.length * 8 + 6) : title.length * 12 + 2;
         const h = color ? 16 : 14;
         for (const [dx, dy] of [[1,0],[-1,0],[0,-1],[0,1],[1,-1],[-1,-1],[1,1],[-1,1]]) {
@@ -2388,7 +2398,7 @@ function updateOverview(scale) {
                 x: x-w/2, y: y-h/2, width: w, height: h, rx: 4, fill: color
             }));
             const label = createSvgElement("text", {
-                x, y: y+4, "text-anchor": "middle", class: color ? "route-number" : "hub-name"
+                x, y: y+4, "text-anchor": "middle", class: color ? "route-number" : hub ? "hub-name" : "stop-name"
             });
             if (color) {
                 const [r,g,b] = color.slice(1).match(/../g).map(v => parseInt(v,16));
@@ -2408,14 +2418,27 @@ function updateOverview(scale) {
         [path[0], path.at(-1), ...path].some(p => place(p, number, color));
     }
     const visible = currentStations.filter(s => matchesFilter(s.id) && (!highlighted.size || s.lineIds.some(id => highlighted.has(id))));
-    const hubs = visible.filter(s => s.lineIds.length > 1)
+    const hubs = visible.filter(s => s.lineIds.length > 1 && s.status !== "temporarily_closed")
         .sort((a,b) => b.lineIds.length - a.lineIds.length);
-    for (const hub of hubs) place(stations[hub.id], hub.name);
-    if (scale >= 0.21 || highlighted.size || visible.length < 45) {
-        for (const s of visible) {
-            if (s.lineIds.length === 1 && s.status !== "temporarily_closed") place(stations[s.id], s.name);
+    for (const hub of hubs) place(stations[hub.id], hub.name, null, true);
+    // 先标注各运营区段的端点，再分批补入沿途站点。环线没有端点。
+    const rank = new Map();
+    for (const line of allLines) {
+        if (highlighted.size && !highlighted.has(line.id)) continue;
+        for (const ids of line.segments || [line.stationIds]) {
+            const loop = ids[0] === ids.at(-1);
+            ids.forEach((id, i) => {
+                const end = !loop && (i === 0 || i === ids.length - 1);
+                const level = end ? 0 : i % 4 === 0 ? 1 : i % 2 === 0 ? 2 : 3;
+                rank.set(id, Math.min(rank.get(id) ?? 3, level));
+            });
         }
     }
+    const level = highlighted.size || visible.length < 45 || scale >= .34 ? 3
+        : scale >= .24 ? 2 : scale >= .16 ? 1 : 0;
+    const stops = visible.filter(s => s.lineIds.length === 1 && s.status !== "temporarily_closed"
+        && rank.get(s.id) <= level).sort((a,b) => rank.get(a.id) - rank.get(b.id));
+    for (const stop of stops) place(stations[stop.id], stop.name);
 }
 
 function updateZoomStatus() {

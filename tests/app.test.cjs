@@ -1100,3 +1100,37 @@ test('切页期间地图容器变化后保持相对缩放和中心', async () =>
     go('map');
     position().forEach((v,i) => assert.ok(Math.abs(v-before[i]) < 0.001));
 });
+
+test('站点详情显示线路色标，切换普通站清除旧换乘信息', async () => {
+    const app = await createApp(), lines = app.get('record-lines');
+    await app.group(app.station('体育西路').id).click();
+    assert.equal(lines.children[0].style['--line'], '#FCD600');
+    assert.equal(lines.children[1].textContent, '3号线（含支线）');
+    assert.equal(lines.children.at(-1).textContent, '2 线换乘');
+    await app.get('close-record').click();
+    await app.group(app.station('坑口').id).click();
+    assert.equal(lines.children.length, 1);
+    assert.equal(lines.children[0].textContent, '1号线');
+});
+
+test('五档总览逐步显示普通站，站名与编号留出间距', async () => {
+    const app = await createApp(), svg = app.get('metro-map');
+    let prior = 0;
+    for (const scale of [.10, .18, .26, .36, .53]) {
+        app.evaluate('updateOverview(' + scale + ')');
+        const stops = svg.querySelectorAll('.stop-name');
+        assert.ok(stops.length > prior);
+        prior = stops.length;
+        const boxes = svg.querySelector('.overview-labels').querySelectorAll('text').map(el => {
+            const badge = el.classList.contains('route-number');
+            return {x: +el.getAttribute('x'), y: +el.getAttribute('y'),
+                w: badge ? Math.max(18, el.textContent.length*8+6) : el.textContent.length*12+2,
+                h: badge ? 16 : 14};
+        });
+        boxes.forEach((a,i) => {
+            for (const b of boxes.slice(i+1)) {
+                assert.ok(Math.abs(a.x-b.x) >= (a.w+b.w)/2+3.9 || Math.abs(a.y-b.y) >= (a.h+b.h)/2+2.9);
+            }
+        });
+    }
+});

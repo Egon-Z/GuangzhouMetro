@@ -229,6 +229,7 @@
                     <option value="line_1">1号线</option>
                 </select>
             </div>
+            <ul id="map-line-legend" class="map-line-legend" aria-label="线路颜色图例"></ul>
             <div class="map-key" aria-label="站点符号说明">
                 <button id="route-progress" type="button" aria-pressed="true">打卡足迹</button>
                 <span id="route-summary" aria-live="polite"></span>
@@ -237,7 +238,6 @@
                 <span><i class="map-key-dot stamped" aria-hidden="true"></i>已打卡</span>
             </div>
                 <p class="hint">点重叠段可同时高亮多条线路，点空白处清除。双击地图放大，双击站点定位。右键或长按站点打开快捷菜单。</p>
-            <ul id="map-line-legend" class="map-line-legend" aria-label="线路颜色图例"></ul>
             </section>
             <div class="map-caption">
                 <h2 id="current-line-title">全部线路</h2>
@@ -257,12 +257,12 @@
             <div id="map-stage">
             <button type="button" id="map-undo" aria-live="polite" hidden></button>
             <div class="map-toolbar zoom-tools" role="group" aria-label="地图缩放">
-                <button id="map-zoom-in" aria-label="放大 ＋" type="button" aria-describedby="map-zoom-status" disabled>＋</button>
-                <button id="map-zoom-out" aria-label="缩小 −" type="button" aria-describedby="map-zoom-status" disabled>−</button>
+                <button id="map-zoom-in" aria-label="放大 ＋" type="button" aria-describedby="map-zoom-status" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button>
+                <button id="map-zoom-out" aria-label="缩小 −" type="button" aria-describedby="map-zoom-status" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
                 <button id="map-fit" type="button" title="恢复全图" aria-label="恢复全图">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
                 </button>
-                <button id="map-readable" type="button" title="清晰站名" aria-label="清晰站名">字</button>
+                <button id="map-readable" type="button" title="清晰站名" aria-label="清晰站名"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v2M4 9V5h16v4M8 9h8l-4 4v7H9m-5-6h16"/></svg></button>
                 <button id="fullscreen" type="button" aria-pressed="false" title="全屏" aria-label="全屏">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/><path d="M9 4v5H4m11-5v5h5M4 15h5v5m6 0v-5h5"/></svg>
                 </button>
@@ -291,9 +291,12 @@
                 <button id="action-start">设为起点</button>
                 <button id="action-end">设为终点</button>
             </dialog>
-            <dialog id="station-record-dialog">
+            <dialog id="station-record-dialog" aria-labelledby="record-station-name">
+                <div class="record-title">
                 <h3 id="record-station-name">站点记录</h3>
                 <button id="favorite-record" type="button" class="star">☆ 收藏站点</button>
+                </div>
+                <div id="record-lines"></div>
 
                 <label for="record-date">打卡日期：</label>
                 <input type="date" id="record-date">
