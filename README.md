@@ -4,6 +4,18 @@
 
 一个无需账号的本地网页，用线路图记录去过的广州地铁站点。已录入广州地铁 19 条运营线路：1 至 14、18、21、22 号线、广佛线和 APM 线，共 318 个不同站点记录（含暂时停用但保留历史打卡的机场南站）。
 
+## Windows 与 Android 应用
+
+桌面版和安卓版共用网页代码及离线线路数据。应用作者为 Egon，当前原生包版本为 3.0.0。
+
+- 双击 `packaging/build.cmd` 构建两个平台。只构建一个平台时，在 PowerShell 中运行 `.\packaging\build.ps1 Windows` 或 `.\packaging\build.ps1 Android`。使用脚本前可以先运行 test.cmd。
+- 输出位于 `.local/release/`。Windows x64 可运行 GuangzhouMetro.exe，分发用 ZIP 包含 WebView2 声明。需要 .NET Framework 4.6.2 或以上版本及 Microsoft Edge WebView2 Runtime。可用 `GuangzhouMetro.exe --self-test` 在独立配置中验证地图加载，退出码 0 表示成功。
+- GuangzhouMetro.apk 面向 Android 8.0 及以上，需使用支持现代网页功能的系统 WebView。使用 Android 系统文件选择器读写 JSON 备份，无需网络权限。卸载前请导出打卡记录。
+- 网页、Windows 和 Android 的记录各自保存。在原设备「我的」导出打卡备份，在新应用「我的」导入该 JSON。安装包不含个人打卡记录。Windows 记录保存在 %LOCALAPPDATA%\Egon\GuangzhouMetro\Profile。
+- 构建环境为 Windows x64，使用系统 csc.exe、curl.exe、tar.exe 和 PowerShell。Android 构建需 JDK 21，优先用 JAVA_HOME，其次查找 D:\Java\jdk-21 或 PATH。首次运行从 NuGet 和 Google 下载指定的 WebView2、Android 平台和构建工具，校验 SHA-256 后留在 `.local/toolchain/`，可重复使用。
+- 首次构建会生成本地签名密钥。请将 `.local/signing/` 下的 egon.p12 与 password.txt 一起备份到加密存储，不要上传、提交或分享这两个文件。重装环境后先恢复它们再构建。删除整个 .local 会丢失签名能力。只分享 release 里的成品。
+- 发布升级前提高 AndroidManifest.xml 的 versionCode 并更新 versionName 和 Metro.cs 的 AssemblyVersion。保留包名和签名密钥以支持覆盖升级。构建脚本只生成本地文件。
+
 ## 离线使用与线路完成
 
 - 在「我的」展开「离线地图与桌面安装」，联网点击「启用离线地图」，等到提示就绪再断网。请在个人设备上使用，离线副本可在断网时直接打开。清除站点数据会同时移除本地记录，请先导出备份。
