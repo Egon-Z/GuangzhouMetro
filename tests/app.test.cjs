@@ -4,6 +4,60 @@ const { createApp, data, read } = require('./helpers/app-harness.cjs');
 const VISITED = 'guangzhouMetroVisited';
 const RECORDS = 'guangzhouMetroRecords';
 
+test('首页卡片联动日期修改、收藏和撤销，不受日历翻月影响', async () => {
+    const app = await createApp(), g = app.get, id = app.station('体育西路').id;
+    const total = Number(g('home-total').textContent);
+    assert.equal(Number(g('home-remaining').textContent), total);
+    await app.group(id).click();
+    await g('favorite-record').click();
+    assert.equal(Number(g('home-month').textContent), 1);
+    assert.equal(Number(g('home-stars').textContent), 1);
+    assert.equal(Number(g('home-remaining').textContent), total-1);
+    await g('prev-month').click();
+    assert.equal(Number(g('home-month').textContent), 1);
+    g('record-date').value = '2001-01-01';
+    await g('save-record').click();
+    assert.equal(Number(g('home-month').textContent), 0);
+    await g('map-undo').click();
+    assert.equal(Number(g('home-stars').textContent), 1);
+    assert.equal(Number(g('home-remaining').textContent), total);
+});
+
+test('首页卡片直达本月日历、我的收藏、未打卡筛选', async () => {
+    const app = await createApp(), g = app.get;
+    await g('prev-month').click();
+    const go = hash => app.evaluate("globalThis.location = {hash:'#"+hash+"'}; switchView()");
+    go('this-month');
+    assert.equal(app.evaluate('month'),app.evaluate('getLocalDate().slice(0,7)'));
+    assert.ok(g('calendar-panel').scrolledIntoView);
+    go('my-stars');
+    assert.ok(g('favorites-panel').scrolledIntoView);
+    go('remaining');
+    assert.equal(g('station-filter').value, 'unvisited');
+    assert.equal(g('nav-map').getAttribute('aria-current'), 'page');
+    assert.ok(g('view-map').classList.contains('arriving'));
+    assert.deepEqual(saved(app), []);
+});
+
+test('默认跟随系统，明确指定的明暗偏好覆盖系统设置', async () => {
+    const app = await createApp(), g = app.get;
+    const dark = () => g('page').classList.contains('dark');
+    assert.equal(g('theme-auto').getAttribute('aria-pressed'),'true');
+    app.evaluate('applyTheme(true)');
+    assert.ok(dark());
+    await g('theme-light').click();
+    app.evaluate('applyTheme(true)');
+    assert.ok(!dark());
+    await g('theme').click();
+    app.evaluate('applyTheme(false)');
+    assert.ok(dark());
+    await g('theme-auto').click();
+    assert.equal(app.storage.getItem('metroTheme'),'system');
+    assert.ok(!dark());
+    assert.notEqual(app.evaluate('nightColor("#0C1335")'),'#0C1335');
+    assert.equal(app.evaluate('nightColor("#FCD600")'),'#FCD600');
+});
+
 test('独立入口整线批量打卡，撤销只移除本批新增站点并保留收藏', async () => {
     const app = await createApp(), g = app.get, id = app.station('坑口').id;
     await app.importBackup({...backup([id],{[id]:{date:'2026-01-10',note:'保留'}}),favorites:[id]});

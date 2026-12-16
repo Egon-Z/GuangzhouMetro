@@ -108,19 +108,32 @@ function refreshSections() {
 }
 
 const dashboard = id => document.getElementById(id);
-const theme = dashboard("theme");
-function applyTheme(dark) {
+const systemTheme = globalThis.matchMedia?.("(prefers-color-scheme: dark)");
+const themeButtons = {system:"theme-auto", light:"theme-light", dark:"theme"};
+let themeMode = "system";
+try {
+    const saved = localStorage.getItem("metroTheme");
+    if (Object.hasOwn(themeButtons, saved)) themeMode = saved;
+} catch { /* 未开放存储时跟随系统 */ }
+function applyTheme(prefersDark = !!systemTheme?.matches) {
+    const dark = themeMode === "dark" || (themeMode === "system" && prefersDark);
     dashboard("page").classList.toggle("dark", dark);
-    theme.textContent = dark ? "浅色模式" : "深色模式";
+    for (const [mode,id] of Object.entries(themeButtons))
+        dashboard(id).setAttribute("aria-pressed", String(mode === themeMode));
+    if (mapLayer) updateZoomStatus();
 }
-try { applyTheme(localStorage.getItem("metroTheme") === "dark"); }
-catch { applyTheme(false); }
-theme.addEventListener("click", () => {
-    const dark = !dashboard("page").classList.contains("dark");
-    applyTheme(dark);
-    try { localStorage.setItem("metroTheme", dark ? "dark" : "light"); }
-    catch { /* 存储不可用时仍可切换当前页面 */ }
+applyTheme();
+systemTheme?.addEventListener?.("change", event => {
+    if (themeMode === "system") applyTheme(event.matches);
 });
+for (const [mode,id] of Object.entries(themeButtons)) {
+    dashboard(id).addEventListener("click", () => {
+        themeMode = mode;
+        applyTheme();
+        try { localStorage.setItem("metroTheme", mode); }
+        catch { /* 存储不可用时仍可切换当前页面 */ }
+    });
+}
 
 let ranked = true;
 dashboard("rank-order").addEventListener("click", () => {
@@ -162,6 +175,7 @@ function renderCalendar() {
     const start = (first.getUTCDay() + 6) % 7 + 1;
     first.setUTCMonth(first.getUTCMonth() + 1, 0);
     const today = getLocalDate();
+    dashboard("home-month").textContent = months.get(today.slice(0,7)) || 0;
     dashboard("month-title").textContent = month.replace("-", " 年 ") + " 月 · 新增 " + (months.get(month) || 0) + " 站";
     const info = dashboard("day-info");
     info.textContent = months.has(month) ? "选择有颜色的日期查看站名" : "本月暂无打卡记录";
@@ -205,6 +219,7 @@ function updateStatistics(total) {
     const percent = allStations.length ? Math.round(done * 1000 / allStations.length) / 10 : 0;
     dashboard("home-visited").textContent = done;
     dashboard("home-total").textContent = allStations.length;
+    dashboard("home-remaining").textContent = allStations.length - done;
     dashboard("home-rate").textContent = percent + "%";
     dashboard("home-fill").style.width = percent + "%";
     refreshSections();
@@ -319,6 +334,16 @@ function toggleStation(station, marker, group) {
 }
 
 // 创建 SVG 元素
+// 提亮对深色底图反差不足的线路，保持亮黄、橙色等原色。
+const nightPalette = {
+    "#0065B3":"#459FE8", "#018237":"#39B772", "#C5003E":"#F75478",
+    "#741D51":"#CC69A2", "#008187":"#2DB6B6", "#0F4524":"#70AA88",
+    "#818530":"#B8BA57", "#871C2A":"#E87572", "#2249A3":"#7196FA",
+    "#0C1335":"#939AD2", "#B35A1F":"#DB894F"
+};
+function nightColor(color) {
+    return nightPalette[color] || color;
+}
 function createSvgElement(tag, attributes = {}) {
     const element = document.createElementNS(
         "http://www.w3.org/2000/svg",
@@ -328,6 +353,8 @@ function createSvgElement(tag, attributes = {}) {
     for (const [name, value] of Object.entries(attributes)) {
         element.setAttribute(name, value);
     }
+    if (typeof attributes.stroke === "string" && attributes.stroke.startsWith("#"))
+        element.style.setProperty("--night-line", nightColor(attributes.stroke));
 
     return element;
 }
@@ -578,10 +605,10 @@ function renderMetroMap(stations, layout, line, append = false, drawnStations = 
 
     const path = createSvgElement("path", {
         d: pathData,
-        class: "metro-line"
+        class: "metro-line route-stroke",
+        stroke: line.color
     });
 
-    path.style.stroke = line.color;
     path.setAttribute("data-track", line.id);
     const separation = createSvgElement("path", {
         d: pathData,
@@ -640,6 +667,7 @@ function renderMetroMap(stations, layout, line, append = false, drawnStations = 
             "aria-pressed": String(visitedStations.has(station.id))
         });
         group.style.setProperty("--current-line-color", line.color);
+        group.style.setProperty("--night-line", nightColor(line.color));
         group.classList.toggle("interchange", station.lineIds.length > 1);
 
         const connector = createSvgElement("line", {
@@ -827,7 +855,7 @@ function refreshMapOptions() {
         path.classList.toggle("emphasized", selected);
         if (selected) {
             foreground.appendChild(createSvgElement("path", {
-                class: "highlight-track emphasized", d: path.getAttribute("d"), stroke: path.style.stroke
+                class: "highlight-track emphasized route-stroke", d: path.getAttribute("d"), stroke: path.getAttribute("stroke")
             }));
         }
     }
@@ -973,6 +1001,7 @@ function renderFavorites() {
     list.replaceChildren();
     const stations = [...favorites].reverse().map(id => stopIndex.get(id)).filter(Boolean);
     dashboard("favorite-count").textContent = stations.length + " 站";
+    dashboard("home-stars").textContent = stations.length;
     if (!stations.length) list.textContent = "收藏不会计入打卡进度。也可以在地图搜索站点后收藏。";
     for (const station of stations) {
         const row = document.createElement("div");
@@ -1797,7 +1826,7 @@ function addSections(ids, points, layout, line) {
             ? points.slice(end).concat(points.slice(1, start+1))
             : points.slice(start, end+1);
         const path = createSvgElement("path", {
-            class: "progress-section", d: roundedRoute(part, []),
+            class: "progress-section route-stroke", d: roundedRoute(part, []),
             stroke: line.color, "aria-hidden": "true"
         });
         mapLayer.insertBefore(path, firstStation);
@@ -1879,7 +1908,8 @@ function paintSharedRuns(scale, width) {
         const draw = (offset, stroke, size) => {
             const x = -dy * offset / (length * scale), y = dx * offset / (length * scale);
             lanes.appendChild(createSvgElement("line", {
-                class:"shared-lane", x1:a.x+x, y1:a.y+y, x2:b.x+x, y2:b.y+y,
+                class:stroke.startsWith("#") ? "shared-lane route-stroke" : "shared-lane",
+                x1:a.x+x, y1:a.y+y, x2:b.x+x, y2:b.y+y,
                 stroke, "stroke-width":size, "vector-effect":"non-scaling-stroke"
             }));
         };
@@ -2039,13 +2069,16 @@ function switchView() {
     cancelStationTap();
     const hash = globalThis.location?.hash.slice(1);
     const pages = ["home","map","stats","me"];
-    const aliases = new Map([["current-line-title","map"],["plan","map"],["calendar","stats"],["records","me"]]);
+    const aliases = new Map([["current-line-title","map"],["plan","map"],["calendar","stats"],["records","me"],
+        ["remaining","map"],["my-stars","me"],["this-month","stats"]]);
+    const previous = currentView;
     currentView = pages.includes(hash) ? hash : aliases.get(hash) || "home";
     if (expandedMap) toggleMapStage();
     for (const key of pages) {
         const active = key === currentView;
         dashboard("nav-" + key).setAttribute("aria-current", active ? "page" : "false");
         const view = dashboard("view-" + key);
+        view.classList.toggle("arriving", active && previous !== currentView);
         // 保留地图的测量尺寸和滚动位置，避免切换页面后丢失缩放。
         if (key === "map") view.classList.toggle("map-away", !active);
         else view.hidden = !active;
@@ -2053,9 +2086,22 @@ function switchView() {
     dashboard("page").classList.toggle("viewing-map", currentView === "map");
     if (currentView === "map" && mapLayer && lastFitMapWidth !== getFitMapWidth()) resizeMapViewport();
     openDrawer(hash === "plan" ? "plan" : null);
+    if (hash === "remaining") {
+        if (displayMode !== "all") {
+            displayModeSelect.value = "all";
+            displayModeSelect.dispatchEvent(new Event("change"));
+        }
+        if (journeyEdges) clearJourney();
+        highlighted.clear();
+        dashboard("station-filter").value = "unvisited";
+        refreshMapOptions();
+    }
+    if (hash === "this-month") showMonth(getLocalDate().slice(0,7));
+    if (currentView === "home") renderCalendar();
     globalThis.scrollTo?.(0,0);
-    if (hash === "calendar" || hash === "records")
-        dashboard(hash === "calendar" ? "calendar-panel" : "history-panel").scrollIntoView({block:"start"});
+    const target = new Map([["calendar","calendar-panel"],["this-month","calendar-panel"],
+        ["records","history-panel"],["my-stars","favorites-panel"]]).get(hash);
+    if (target) dashboard(target).scrollIntoView({block:"start"});
 }
 globalThis.addEventListener?.("hashchange", switchView);
 switchView();
@@ -2315,7 +2361,8 @@ function updateOverview(scale) {
         if (highlighted.size && !highlighted.has(line.id)) continue;
         const path = pathsByLine[line.id][0];
         const number = line.name.split("号")[0].replace(/线$/, "");
-        [path[0], path.at(-1), ...path].some(p => place(p, number, line.color));
+        const color = dashboard("page").classList.contains("dark") ? nightColor(line.color) : line.color;
+        [path[0], path.at(-1), ...path].some(p => place(p, number, color));
     }
     const visible = currentStations.filter(s => matchesFilter(s.id) && (!highlighted.size || s.lineIds.some(id => highlighted.has(id))));
     const hubs = visible.filter(s => s.lineIds.length > 1)

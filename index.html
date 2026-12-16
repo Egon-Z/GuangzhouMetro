@@ -29,17 +29,54 @@
         <section id="view-home" class="view">
             <h2>我的广州足迹</h2>
             <div class="pass">
-                <svg viewBox="0 0 390 160" aria-hidden="true">
-                    <g fill="none" stroke-width="7">
-                        <path stroke="#ffba46" d="M0 170L80 90Q90 80 105 80H245Q260 80 270 70L355 -15"/>
-                        <path stroke="#32cdb9" d="M120 -10V100Q120 110 130 120L180 170"/>
-                        <path stroke="#ff5570" d="M160 -10L205 35Q215 45 230 45H310Q330 45 330 65V170"/>
-                        <path stroke="#7dafff" d="M220 175L265 130Q275 120 290 120H410"/>
+                <svg class="skyline" viewBox="0 0 540 220" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">
+                    <defs>
+                        <linearGradient id="dusk" x2="0" y2="1">
+                            <stop stop-color="#19345f"/><stop offset=".45" stop-color="#5e5891"/><stop offset=".81" stop-color="#ff937f"/>
+                        </linearGradient>
+                        <linearGradient id="haze">
+                            <stop stop-color="#10274a"/><stop offset=".46" stop-color="#10274a" stop-opacity="0"/>
+                        </linearGradient>
+                        <linearGradient id="pearl" x2="0" y2="1">
+                            <stop stop-color="#ab6895"/><stop offset="1" stop-color="#173565"/>
+                        </linearGradient>
+                        <linearGradient id="tower" x2="0" y2="1">
+                            <stop stop-color="#ffdc83"/><stop offset=".38" stop-color="#ff7589"/><stop offset=".7" stop-color="#e555ba"/><stop offset="1" stop-color="#6bbaff"/>
+                        </linearGradient>
+                        <pattern id="windows" width="8" height="9" patternUnits="userSpaceOnUse">
+                            <path stroke="#85bce4" d="M0 2h3m1 4h2"/><path stroke="#ffd295" d="M4 2h2"/>
+                        </pattern>
+                    </defs>
+                    <path fill="url(#dusk)" d="M0 0h540v220H0z"/>
+                    <circle cx="350" cy="113" r="38" fill="#ffd097" opacity=".14"/>
+                    <circle cx="350" cy="113" r="29" fill="#ffe0ac"/>
+                    <path stroke="#ffe2cd" opacity=".52" stroke-linecap="round" d="M275 94h65m-27 5h38m19 5h68m-24-5h42M163 62h51m-3-5h25"/>
+                    <path stroke="#fff0c9" stroke-width="2.3" stroke-linecap="round" d="M190 40h.1m79-14h.1m80 24h.1m89-32h.1m52 27h.1m-26 31h.1m-155-45h.1"/>
+                    <path fill="#59578b" d="M0 185V118h80v16h40v-34h12v28h22v-14h10v38h36v-44h15v19h8v-7h20v12h42v-22h10v22h13v8h9v-22h10v34h35v-24h12v-9h8v12h29v-11h15v13h17v-27h17v31h20v-12h34v-21h26v81z"/>
+                    <path fill="#243c6c" d="M46 185v-37h63v-27h14v33h11v-39h13v-9h6v9h9v43h16V82q0-14 12-18l12 4 4 89h16v-22h14V92h7V57h6V45l16-4v27h7v39h6v50h14v-22h21v22h40v-12h35v16h24v-21h21v14h12V99h19v48h6v-25h7V80h17v47h9v-11h17v-15h18v84z"/>
+                    <g fill="url(#windows)" opacity=".83">
+                        <path d="M181 78l17-5 4 83h-21zM249 51l13-4v102h-13zM448 104h12v40h-12zM481 84h10v51h-10zM137 120h18v32h-18z"/>
                     </g>
-                    <g fill="white" stroke="#142b43" stroke-width="3">
-                        <circle cx="120" cy="80" r="9"/><circle cx="295" cy="45" r="9"/><circle cx="330" cy="120" r="9"/>
-                        <circle cx="120" cy="28" r="5"/><circle cx="195" cy="80" r="5"/><circle cx="330" cy="82" r="5"/>
+                    <path fill="none" stroke="#ffcca1" stroke-width="1.6" d="M178 145V82q0-14 12-18l12 4m36 47V92h5V57h6V45l16-4M477 82h18"/>
+                    <g transform="translate(402)">
+                        <path stroke="#ffddaf" stroke-width="1.4" d="M0 9v42m-2-17h4m-5 6h6"/>
+                        <path fill="url(#tower)" d="M-13 49Q5 93-21 178H21Q-5 93 13 49z"/>
+                        <g fill="none" stroke="#fff0ca" stroke-width="1" opacity=".85">
+                            <path d="M-13 49Q6 90-21 178M13 49Q-6 90 21 178M-10 49Q-4 110 18 178M10 49Q4 110-18 178M-4 49Q-4 130 8 178M4 49Q4 130-8 178M-9 65H9M-7 78H7M-7 92H7M-8 108H8M-10 122H10M-12 136H12M-15 151H15M-18 164H18"/>
+                        </g>
+                        <ellipse cy="49" rx="14" ry="4" fill="#fff2b1"/><path stroke="#ffbe8b" stroke-width="3" d="M-12 55h24"/>
                     </g>
+                    <path fill="#162f57" d="M0 185v-24h140v-8h33v-10h15v15h26l12-10h26v14h28l19-12 15 2 18 14h32v-6h17v6h42v-3h19v-11h33v6h32v-20h33v47z"/>
+                    <g fill="none" stroke="#ffdfa4">
+                        <path d="M60 157Q161 104 263 157M75 157Q161 116 249 157" stroke-width="2"/>
+                        <path d="M100 140v18m16-24v24m16-26v26m16-28v28m16-28v28m16-28v28m16-26v26m16-22v22m16-17v17"/>
+                        <path d="M35 158h247m-180 0v24m120-24v24" stroke-width="3"/>
+                    </g>
+                    <path fill="url(#pearl)" d="M0 183h540v37H0z"/>
+                    <path stroke="#ffb699" opacity=".7" d="M60 185h399m-287 4h55m11 0h36m45 4h44m-13 10h28m-69 6h45m31-21h35m56 6h54m-112 14h9m-28-11h22m-233 9h99"/>
+                    <path stroke="#f79aca" stroke-width="2" d="M382 191h41m-30 4h23m-24 6h17m-6 4h11m-17 6h12m-7 5h5"/>
+                    <path fill="#fff0c5" d="M284 189h40l-6 5h-29zM291 186h24v2h-24z"/>
+                    <path fill="url(#haze)" d="M0 0h540v220H0z"/>
                 </svg>
                 <h3 id="home-heading">全网打卡进度</h3>
                 <div class="metrics">
@@ -48,6 +85,20 @@
                     <div>完成率<strong id="home-rate">0%</strong></div>
                 </div>
                 <div class="meter"><div id="home-fill"></div></div>
+            </div>
+            <div class="home-numbers">
+                <a href="#this-month">
+                    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 17l7-7 4 4 7-8m-6 0h6v6"/></svg>
+                    <span>本月新增</span><strong id="home-month">0</strong>
+                </a>
+                <a href="#my-stars">
+                    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 3 3 6 6.5 1-4.8 4.6 1.2 6.5-5.9-3.2-5.9 3.2 1.2-6.5L2.5 10 9 9Z"/></svg>
+                    <span>收藏站点</span><strong id="home-stars">0</strong>
+                </a>
+                <a href="#remaining">
+                    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                    <span>剩余站点</span><strong id="home-remaining">0</strong>
+                </a>
             </div>
             <div class="shortcuts">
                 <a href="#map"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5L9 3L15 5L21 3V19L15 21L9 19L3 21ZM9 3V19M15 5V21"/></svg>地图打卡</a>
@@ -84,7 +135,13 @@
         <section id="view-me" class="view" hidden>
             <h2>我的</h2>
             <section class="panel">
-                <div class="spread"><h3>外观</h3><button id="theme" type="button">深色模式</button></div>
+                <div class="spread appearance"><h3>外观</h3>
+                    <div role="group" class="themes" aria-label="颜色模式">
+                        <button id="theme-auto" type="button">跟随系统</button>
+                        <button id="theme-light" type="button">浅色</button>
+                        <button id="theme" type="button">深色</button>
+                    </div>
+                </div>
             </section>
             <section class="panel">
                 <h3>数据备份</h3>
