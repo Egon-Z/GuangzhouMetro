@@ -70,9 +70,16 @@
                 <span id="map-zoom-level" title="以完整全图为 100%">缩放 100%</span>
             </div>
             <p id="map-zoom-status" class="hint" role="status">地图加载中……</p>
+            <div class="map-key" aria-label="站点符号说明">
+                <span><i class="map-key-dot" aria-hidden="true"></i>普通站</span>
+                <span><i class="map-key-dot transfer" aria-hidden="true"></i>换乘站</span>
+                <span><i class="map-key-dot stamped" aria-hidden="true"></i>已打卡</span>
+                <span>线路示意图 · 站名可放大查看</span>
+            </div>
             <div class="map-container">
                 <svg id="metro-map"></svg>
             </div>
+            <ul id="map-line-legend" class="map-line-legend" aria-label="线路颜色图例"></ul>
             
             <!-- 可折叠的打卡记录 -->
             <details class="record-section">

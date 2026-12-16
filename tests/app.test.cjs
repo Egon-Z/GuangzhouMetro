@@ -4,6 +4,47 @@ const { createApp, data, read } = require('./helpers/app-harness.cjs');
 const VISITED = 'guangzhouMetroVisited';
 const RECORDS = 'guangzhouMetroRecords';
 const backup = (visited = [], records = {}) => ({ format: 'guangzhou-metro-backup', version: 1, visited, records });
+
+test('全图分级显示编号和换乘站，搜索后恢复详细标注，单线路不残留编号', async () => {
+    const app = await createApp(), svg = app.get('metro-map');
+    const badges = () => svg.querySelectorAll('.route-number');
+    assert.ok(badges().length > 0);
+    assert.ok(svg.querySelectorAll('.hub-name').length > 0);
+    await app.search('体育西路');
+    assert.equal(badges().length, 0);
+    assert.equal(svg.classList.contains('compact-map'), false);
+    await app.get('map-fit').click();
+    assert.ok(badges().length > 0);
+    await app.single('line_3');
+    assert.equal(badges().length, 0);
+});
+
+test('线路图例完整显示19条线路并采用对应颜色，切换模式不重复生成', async () => {
+    const app = await createApp();
+    const lines = app.evaluate('allLines');
+    const legend = app.get('map-line-legend');
+    assert.equal(legend.children.length, lines.length);
+    lines.forEach((line, index) => {
+        assert.equal(legend.children[index].style['--legend-color'], line.color);
+        assert.equal(legend.children[index].children[1].textContent, line.name);
+    });
+    await app.single('line_3');
+    assert.equal(legend.children.length, 19);
+});
+
+test('总览使用细线，清晰站名加粗且交叉间隔窄于旧版，恢复全图后同步还原', async () => {
+    const app = await createApp(), svg = app.get('metro-map');
+    const overview = parseFloat(svg.style['--route-width']);
+    const separation = parseFloat(svg.style['--route-separation-width']);
+    assert.ok(overview >= 1.35 && overview < 2);
+    assert.ok(separation > overview && separation < 3);
+    await app.get('map-readable').click();
+    assert.equal(parseFloat(svg.style['--route-width']), 4);
+    assert.ok(parseFloat(svg.style['--route-separation-width']) < 8);
+    await app.get('map-fit').click();
+    assert.equal(parseFloat(svg.style['--route-width']), overview);
+    assert.equal(parseFloat(svg.style['--route-separation-width']), separation);
+});
 const saved = app => JSON.parse(app.storage.getItem(VISITED) || '[]');
 const record = app => JSON.parse(app.storage.getItem(RECORDS) || '{}');
 const status = app => app.get('backup-status').textContent;

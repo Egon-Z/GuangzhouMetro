@@ -399,7 +399,7 @@ function renderMetroMap(stations, layout, line, append = false, drawnStations = 
     const radius = 12;
 
     let pathData = layout.pathPoints?.length > 1
-        ? layout.pathPoints.map((point, index) => `${index ? "L" : "M"} ${point.x} ${point.y}`).join(" ")
+        ? roundedRoute(layout.pathPoints)
         : "";
 
     if (points.length >= 2 && !layout.pathPoints) {
@@ -478,9 +478,9 @@ function renderMetroMap(stations, layout, line, append = false, drawnStations = 
     path.style.stroke = line.color;
     const separation = createSvgElement("path", {
         d: pathData,
+        class: "metro-line-separation",
         fill: "none",
         stroke: "white",
-        "stroke-width": 8,
         "vector-effect": "non-scaling-stroke",
         "stroke-linecap": "round",
         "stroke-linejoin": "round",
@@ -533,6 +533,7 @@ function renderMetroMap(stations, layout, line, append = false, drawnStations = 
             "aria-pressed": String(visitedStations.has(station.id))
         });
         group.style.setProperty("--current-line-color", line.color);
+        group.classList.toggle("interchange", station.lineIds.length > 1);
 
         const connector = createSvgElement("line", {
             x1: sideLabel ? x + (labelPosition === "left" ? -9 : 9) : x,
@@ -668,6 +669,20 @@ async function initializeApp() {
         });
 
         lineSelect.value = currentLineId;
+        const legend = document.getElementById("map-line-legend");
+        legend.replaceChildren();
+        allLines.forEach(line => {
+            const item = document.createElement("li");
+            item.style.setProperty("--legend-color", line.color);
+            const swatch = document.createElement("span");
+            swatch.className = "line-legend-swatch";
+            swatch.setAttribute("aria-hidden", "true");
+            const name = document.createElement("span");
+            name.textContent = line.name;
+            item.appendChild(swatch);
+            item.appendChild(name);
+            legend.appendChild(item);
+        });
         // 根据显示模式决定是否显示线路选择器
         function updateDisplayMode() {
             displayMode = displayModeSelect.value;
@@ -1113,9 +1128,117 @@ function getMapZoomLimits() {
     return { minimum, maximum: Math.max(minimum, metroMap.viewBox.baseVal.width * MAX_READABLE_ZOOM) };
 }
 
+// 仅平滑折线内点，短线段和已有弧线保持原有走向。
+function roundedRoute(points) {
+    const last = points.at(-1);
+    const parts = [`M ${points[0].x} ${points[0].y}`];
+    for (let i = 1; i < points.length - 1; i++) {
+        const p = points[i], a = points[i - 1], b = points[i + 1];
+        const before = Math.hypot(a.x - p.x, a.y - p.y);
+        const after = Math.hypot(b.x - p.x, b.y - p.y);
+        const cut = Math.min(20, before / 2, after / 2);
+        if (!cut) continue;
+        const toward = (q, length) =>
+            `${p.x + (q.x - p.x) * cut / length} ${p.y + (q.y - p.y) * cut / length}`;
+        parts.push(`L ${toward(a, before)} Q ${p.x} ${p.y} ${toward(b, after)}`);
+    }
+    return parts.concat(`L ${last.x} ${last.y}`).join(" ");
+}
+
+// 总览标注按屏幕像素排版，独立于原始站名的避让布局。
+function updateOverview(scale) {
+    const compact = displayMode === "all" && scale < 0.6;
+    metroMap.classList.toggle("compact-map", compact);
+    let layer = mapLayer.querySelector(".overview-labels");
+    if (layer) layer.replaceChildren();
+    if (!compact) return;
+    metroMap.style.setProperty("--transfer-radius", Math.max(12, 2.8 / scale) + "px");
+    metroMap.style.setProperty("--transfer-stroke", Math.max(2, 1 / scale) + "px");
+    if (!layer) {
+        layer = createSvgElement("g", { class: "overview-labels", "aria-hidden": "true" });
+        mapLayer.appendChild(layer);
+    }
+    layer.setAttribute("transform", `scale(${1 / scale})`);
+    const view = metroMap.viewBox.baseVal;
+    const { stations, pathsByLine } = allLayouts.all;
+    const boxes = [];
+    // 按 32 像素分区，只检查标注附近的轨道。
+    const tracks = new Map();
+    const cell = n => Math.floor(n / 32);
+    function nearTrack(x, y, w, h) {
+        for (let i = cell(x-w); i <= cell(x+w); i++) {
+            for (let j = cell(y-h); j <= cell(y+h); j++) {
+                const bucket = tracks.get(i + "," + j);
+                if (bucket?.some(p => Math.abs(x-p.x) < w && Math.abs(y-p.y) < h)) return true;
+            }
+        }
+        return false;
+    }
+    for (const path of Object.values(pathsByLine).flat()) {
+        for (let i = 1; i < path.length; i++) {
+            const a = path[i - 1], b = path[i];
+            const steps = Math.max(1, Math.ceil(Math.hypot(b.x-a.x, b.y-a.y) * scale / 3));
+            for (let j = 0; j <= steps; j++) {
+                const x = (a.x + (b.x-a.x)*j/steps)*scale;
+                const y = (a.y + (b.y-a.y)*j/steps)*scale;
+                const key = cell(x) + "," + cell(y);
+                if (!tracks.has(key)) tracks.set(key, []);
+                tracks.get(key).push({x,y});
+            }
+        }
+    }
+    function place(point, title, color) {
+        const w = color ? Math.max(18, title.length * 8 + 6) : title.length * 12 + 2;
+        const h = color ? 16 : 14;
+        for (const [dx, dy] of [[1,0],[-1,0],[0,-1],[0,1],[1,-1],[-1,-1],[1,1],[-1,1]]) {
+            const gap = Math.max(6, 14 * scale + 3);
+            const x = point.x * scale + dx * (w/2 + gap);
+            const y = point.y * scale + dy * (h/2 + gap);
+            if (x-w/2 < view.x*scale+1 || x+w/2 > (view.x+view.width)*scale-1 ||
+                y-h/2 < view.y*scale+1 || y+h/2 > (view.y+view.height)*scale-1) continue;
+            if (boxes.some(b => Math.abs(x-b.x) < (w+b.w)/2+4 && Math.abs(y-b.y) < (h+b.h)/2+3)) continue;
+            if (nearTrack(x,y,w/2+3,h/2+3)) continue;
+            boxes.push({x,y,w,h});
+            if (color) layer.appendChild(createSvgElement("rect", {
+                x: x-w/2, y: y-h/2, width: w, height: h, rx: 4, fill: color
+            }));
+            const label = createSvgElement("text", {
+                x, y: y+4, "text-anchor": "middle", class: color ? "route-number" : "hub-name"
+            });
+            if (color) {
+                const [r,g,b] = color.slice(1).match(/../g).map(v => parseInt(v,16));
+                label.setAttribute("fill", (r*299+g*587+b*114 > 145000) ? "#142333" : "white");
+            }
+            label.textContent = title;
+            layer.appendChild(label);
+            return true;
+        }
+        return false;
+    }
+    for (const line of allLines) {
+        const path = pathsByLine[line.id][0];
+        const number = line.name.split("号")[0].replace(/线$/, "");
+        [path[0], path.at(-1), ...path].some(p => place(p, number, line.color));
+    }
+    const hubs = currentStations.filter(s => s.lineIds.length > 1)
+        .sort((a,b) => b.lineIds.length - a.lineIds.length);
+    for (const hub of hubs) place(stations[hub.id], hub.name);
+    if (scale >= 0.21) {
+        for (const s of currentStations) {
+            if (s.lineIds.length === 1 && s.status !== "temporarily_closed") place(stations[s.id], s.name);
+        }
+    }
+}
+
 function updateZoomStatus() {
     if (!mapLayer) return;
     const width = metroMap.getBoundingClientRect().width;
+    // 保留总览时的可见性，同时避免固定粗线压住密集城区的站点。
+    const diagramScale = width / metroMap.viewBox.baseVal.width;
+    updateOverview(diagramScale);
+    const routeWidth = Math.min(4, Math.max(1.9, diagramScale * 9));
+    metroMap.style.setProperty("--route-width", `${routeWidth}px`);
+    metroMap.style.setProperty("--route-separation-width", `${routeWidth + Math.min(1.5, Math.max(0.65, diagramScale * 3))}px`);
     const { minimum, maximum } = getMapZoomLimits();
     const atMinimum = width <= minimum + 0.5;
     const atMaximum = width >= maximum - 0.5;
