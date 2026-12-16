@@ -783,7 +783,9 @@ function findJourney(start, end, fewStops) {
 
 const actionDialog = dashboard("station-actions");
 let actionStation;
-let highlightId = "";
+const highlighted = new Set();
+let multiPick = false;
+let sharedRuns = [];
 let pressedTrack = null;
 const filterLabels = {all:"全部站点",visited:"已打卡",unvisited:"未打卡",favorite:"仅收藏"};
 function matchesFilter(id) {
@@ -797,10 +799,8 @@ function matchesFilter(id) {
 function refreshMapOptions() {
     if (!mapLayer) return;
     const mode = dashboard("station-filter").value || "all";
-    const active = allLines.find(line => line.id === highlightId);
-    const clear = dashboard("highlight-clear");
-    clear.hidden = !active;
-    clear.textContent = active ? active.name + " ×" : "";
+    const active = highlighted.size > 0;
+    renderPickedLines();
     let count = 0;
     for (const group of mapLayer.querySelectorAll(".station-group")) {
         const id = group.getAttribute("data-station-id");
@@ -808,7 +808,7 @@ function refreshMapOptions() {
         if (match) count++;
         group.classList.toggle("filtered-out", !match);
         group.classList.toggle("starred", favorites.has(id));
-        group.classList.toggle("dimmed", !!active && !stopIndex.get(id)?.lineIds.includes(highlightId));
+        group.classList.toggle("dimmed", active && !stopIndex.get(id)?.lineIds.some(line => highlighted.has(line)));
     }
     dashboard("filter-clear").hidden = mode === "all";
     dashboard("filter-clear").textContent = filterLabels[mode] + " " + count + " 站 ×";
@@ -816,29 +816,72 @@ function refreshMapOptions() {
     const foreground = mapLayer.querySelector(".highlight-layer");
     foreground?.replaceChildren();
     for (const path of mapLayer.querySelectorAll(".metro-line")) {
-        const selected = path.getAttribute("data-track") === highlightId;
-        path.classList.toggle("dimmed", !!active && !selected);
-        path.classList.toggle("emphasized", !!active && selected);
-        if (active && selected) {
+        const selected = highlighted.has(path.getAttribute("data-track"));
+        path.classList.toggle("dimmed", active && !selected);
+        path.classList.toggle("emphasized", selected);
+        if (selected) {
             foreground.appendChild(createSvgElement("path", {
-                class: "highlight-track emphasized", d: path.getAttribute("d"), stroke: active.color
+                class: "highlight-track emphasized", d: path.getAttribute("d"), stroke: path.style.stroke
             }));
         }
     }
     for (const {path,lineId} of sections)
-        path.classList.toggle("dimmed", !!active && lineId !== highlightId);
+        path.classList.toggle("dimmed", active && !highlighted.has(lineId));
     for (const item of dashboard("map-line-legend").children)
-        item.setAttribute("aria-pressed", String(item.getAttribute("data-track") === highlightId));
+        item.setAttribute("aria-pressed", String(highlighted.has(item.getAttribute("data-track"))));
     updateZoomStatus();
 }
-function highlightLine(id) {
+function renderPickedLines() {
+    const bar = dashboard("picked-bar");
+    const list = dashboard("picked-lines");
+    const changedHeight = bar.hidden === Boolean(highlighted.size);
+    bar.hidden = dashboard("highlight-clear").hidden = !highlighted.size;
+    dashboard("pick-one").setAttribute("aria-pressed", String(!multiPick));
+    dashboard("pick-many").setAttribute("aria-pressed", String(multiPick));
+    const key = [...highlighted].join(",");
+    if (list.getAttribute("data-selection") !== key) {
+        list.setAttribute("data-selection", key);
+        list.replaceChildren();
+        for (const id of highlighted) {
+            const line = allLines.find(l => l.id === id);
+            const button = document.createElement("button");
+            button.textContent = line.name + " ×";
+            button.style.setProperty("--line", line.color);
+            button.setAttribute("aria-label", "取消高亮" + line.name);
+            button.addEventListener("click", () => {
+                highlighted.delete(id);
+                refreshMapOptions();
+            });
+            list.appendChild(button);
+        }
+        list.scrollLeft = list.scrollWidth || 0;
+    }
+    if (changedHeight && lastFitMapWidth && lastFitMapWidth !== getFitMapWidth()) resizeMapViewport();
+}
+function setPickMode(multiple) {
+    multiPick = multiple;
+    if (!multiple && highlighted.size > 1) {
+        const last = [...highlighted].at(-1);
+        highlighted.clear();
+        highlighted.add(last);
+    }
+    refreshMapOptions();
+}
+dashboard("pick-one").addEventListener("click", () => setPickMode(false));
+dashboard("pick-many").addEventListener("click", () => setPickMode(true));
+
+function highlightLine(track, fromLegend = false) {
     if (displayMode !== "all") {
         displayModeSelect.value = "all";
         displayModeSelect.dispatchEvent(new Event("change"));
     }
     if (journeyEdges) clearJourney();
-    highlightId = highlightId === id ? "" : id;
-    openDrawer(null);
+    const ids = track ? track.split(",") : [];
+    const remove = ids.length === 1 && highlighted.has(track) && (multiPick || highlighted.size === 1);
+    if (!multiPick || !track) highlighted.clear();
+    if (remove) highlighted.delete(track);
+    else for (const id of ids) highlighted.add(id);
+    if (!multiPick || !fromLegend) openDrawer(null);
     refreshMapOptions();
 }
 dashboard("highlight-clear").addEventListener("click", () => highlightLine(""));
@@ -1150,7 +1193,7 @@ function planJourney(event) {
     }
     const path = [];
     for (let n = result; n.previous; n = n.previous) path.unshift(n);
-    highlightId = "";
+    highlighted.clear();
     dashboard("station-filter").value = "all";
     refreshMapOptions();
     journeyEdges = new Set();
@@ -1288,11 +1331,11 @@ async function initializeApp() {
             item.setAttribute("data-track", line.id);
             item.setAttribute("tabindex", "0");
             item.setAttribute("role", "button");
-            item.addEventListener("click", () => highlightLine(line.id));
+            item.addEventListener("click", () => highlightLine(line.id, true));
             item.addEventListener("keydown", event => {
                 if (event.key === "Enter" || event.key === " ") {
                     event.preventDefault();
-                    highlightLine(line.id);
+                    highlightLine(line.id, true);
                 }
             });
             item.style.setProperty("--legend-color", line.color);
@@ -1463,7 +1506,7 @@ function moveFinger(event) {
 function startMapDrag(event) {
     const track = event.target?.getAttribute?.("data-track");
     const blank = event.target === metroMap || event.target === metroMap.parentElement;
-    const canTap = (track || (blank && highlightId)) && !fingers.size &&
+    const canTap = (track || (blank && highlighted.size)) && !fingers.size &&
         displayMode === "all" && event.button === 0 && event.isPrimary !== false;
     pressedTrack = canTap ? {
         id: track || "", x: event.clientX, y: event.clientY, pointer: event.pointerId
@@ -1666,7 +1709,91 @@ function addSections(ids, points, layout, line) {
     }
 }
 
-function renderLineSegments(line, layout, stationMap, append, drawnStations = new Set()) {
+// 按直线方向和截距归组，再按每个端点拆分区间。相交或只共用端点不算重叠。
+function findSharedRuns(routes) {
+    const buckets = new Map();
+    for (const {id, points} of routes) {
+        for (let i = 1; i < points.length; i++) {
+            let a = points[i-1], b = points[i];
+            if (a.x > b.x || (a.x === b.x && a.y > b.y)) [a,b] = [b,a];
+            const dx = b.x - a.x, dy = b.y - a.y;
+            if (!dx && !dy) continue;
+            const slope = dx ? dy / dx : Infinity;
+            const intercept = dx ? a.y - slope * a.x : a.x;
+            const key = slope.toFixed(8) + ":" + intercept.toFixed(6);
+            if (!buckets.has(key)) buckets.set(key, []);
+            buckets.get(key).push({id, a, b});
+        }
+    }
+    const runs = [];
+    for (const edges of buckets.values()) {
+        if (new Set(edges.map(e => e.id)).size < 2) continue;
+        const vertical = edges[0].a.x === edges[0].b.x;
+        const at = p => vertical ? p.y : p.x;
+        const ends = new Map();
+        for (const {a,b} of edges) {
+            ends.set(at(a), a);
+            ends.set(at(b), b);
+        }
+        const sorted = [...ends.keys()].sort((a,b) => a-b);
+        let last;
+        for (let i = 1; i < sorted.length; i++) {
+            const start = sorted[i-1], end = sorted[i];
+            const ids = [...new Set(edges.filter(e => at(e.a) <= start && at(e.b) >= end).map(e => e.id))];
+            if (ids.length < 2) continue;
+            const a = ends.get(start), b = ends.get(end);
+            if (last && last.b === a && last.ids.join() === ids.join()) last.b = b;
+            else {
+                last = {a,b,ids};
+                runs.push(last);
+            }
+        }
+    }
+    // 比普通站点直径还短的折线通常是站心附近的对齐修正。
+    return runs.filter(({a,b}) => Math.hypot(b.x-a.x,b.y-a.y) >= 18);
+}
+
+function installSharedRuns(routes) {
+    const firstStation = mapLayer.querySelector(".station-group");
+    sharedRuns = findSharedRuns(routes);
+    for (const run of sharedRuns) {
+        const {a,b,ids} = run;
+        run.lanes = createSvgElement("g", {"pointer-events":"none", "aria-hidden":"true"});
+        run.hit = createSvgElement("line", {
+            class:"shared-hit", "data-track":ids.join(","), x1:a.x, y1:a.y, x2:b.x, y2:b.y,
+            stroke:"transparent", "pointer-events":"stroke", "vector-effect":"non-scaling-stroke"
+        });
+        mapLayer.insertBefore(run.lanes, firstStation);
+        mapLayer.insertBefore(run.hit, firstStation);
+    }
+}
+
+function paintSharedRuns(scale, width) {
+    for (const {a,b,ids,lanes,hit} of sharedRuns) {
+        const selected = ids.filter(id => highlighted.has(id));
+        const colors = selected.length > 1 ? selected : [];
+        const laneWidth = Math.max(2, width * .82);
+        const spacing = laneWidth + .65;
+        hit.setAttribute("stroke-width", Math.max(width + 2, colors.length * spacing + 1));
+        lanes.replaceChildren();
+        if (!colors.length || !scale) continue;
+        const dx = b.x-a.x, dy = b.y-a.y;
+        const length = Math.hypot(dx,dy);
+        // 屏幕像素换算为图上距离，缩放时保持各色线条可辨。
+        const draw = (offset, stroke, size) => {
+            const x = -dy * offset / (length * scale), y = dx * offset / (length * scale);
+            lanes.appendChild(createSvgElement("line", {
+                class:"shared-lane", x1:a.x+x, y1:a.y+y, x2:b.x+x, y2:b.y+y,
+                stroke, "stroke-width":size, "vector-effect":"non-scaling-stroke"
+            }));
+        };
+        draw(0, "var(--map-background, white)", colors.length * spacing);
+        colors.forEach((id,i) => draw((i-(colors.length-1)/2)*spacing,
+            allLines.find(line => line.id === id).color, laneWidth));
+    }
+}
+
+function renderLineSegments(line, layout, stationMap, append, drawnStations = new Set(), routes) {
     if (!append || !drawnStations.size) sections = [];
     const segments = line.segments || [line.stationIds];
 
@@ -1685,6 +1812,7 @@ function renderLineSegments(line, layout, stationMap, append, drawnStations = ne
             const stop = pathPoints.findIndex(p => p.x === junction.x && p.y === junction.y);
             if (stop > 0) pathPoints = pathPoints.slice(0, stop + 1);
         }
+        if (pathPoints && routes) routes.push({id:line.id, points:pathPoints});
         renderMetroMap(stations, { ...layout, pathPoints }, line,
             append || index > 0, drawnStations);
         if (pathPoints) addSections(ids, pathPoints, layout, line);
@@ -1692,7 +1820,8 @@ function renderLineSegments(line, layout, stationMap, append, drawnStations = ne
 }
 
 function renderSelectedLine(stationMap) {
-    highlightId = "";
+    highlighted.clear();
+    sharedRuns = [];
     focusedStation = null;
     updateStars();
     const line = allLines.find(
@@ -1768,13 +1897,15 @@ function renderAllLines(stationMap) {
         throw new Error("缺少全网布局数据。");
     }
     const drawnStations = new Set();
+    const routes = [];
     allLines.forEach(line => {
-        renderLineSegments(line, layout, stationMap, true, drawnStations);
+        renderLineSegments(line, layout, stationMap, true, drawnStations, routes);
     });
     // 保留底图的点击目标和顺序，避免共线处只能选中当前高亮的线路。
     mapLayer.insertBefore(createSvgElement("g", {
         class: "highlight-layer", "aria-hidden": "true", "pointer-events": "none"
     }), mapLayer.querySelector(".station-group"));
+    installSharedRuns(routes);
 
     metroMap.setAttribute("viewBox", layout.viewBox);
     placeStationLabels();
@@ -1913,7 +2044,7 @@ function focusStation(id) {
     const group = [...mapLayer.querySelectorAll(".station-group")]
         .find(item => item.getAttribute("data-station-id") === id);
     focusedStation = station;
-    highlightId = "";
+    highlighted.clear();
     dashboard("station-filter").value = "all";
     refreshMapOptions();
     updateStars();
@@ -2065,16 +2196,16 @@ function updateOverview(scale) {
         return false;
     }
     for (const line of allLines) {
-        if (highlightId && highlightId !== line.id) continue;
+        if (highlighted.size && !highlighted.has(line.id)) continue;
         const path = pathsByLine[line.id][0];
         const number = line.name.split("号")[0].replace(/线$/, "");
         [path[0], path.at(-1), ...path].some(p => place(p, number, line.color));
     }
-    const visible = currentStations.filter(s => matchesFilter(s.id) && (!highlightId || s.lineIds.includes(highlightId)));
+    const visible = currentStations.filter(s => matchesFilter(s.id) && (!highlighted.size || s.lineIds.some(id => highlighted.has(id))));
     const hubs = visible.filter(s => s.lineIds.length > 1)
         .sort((a,b) => b.lineIds.length - a.lineIds.length);
     for (const hub of hubs) place(stations[hub.id], hub.name);
-    if (scale >= 0.21 || highlightId || visible.length < 45) {
+    if (scale >= 0.21 || highlighted.size || visible.length < 45) {
         for (const s of visible) {
             if (s.lineIds.length === 1 && s.status !== "temporarily_closed") place(stations[s.id], s.name);
         }
@@ -2089,6 +2220,7 @@ function updateZoomStatus() {
     metroMap.style.setProperty("--star-size", Math.max(22, 13 / Math.max(.01, diagramScale)) + "px");
     updateOverview(diagramScale);
     const routeWidth = Math.min(4, Math.max(1.9, diagramScale * 9));
+    paintSharedRuns(diagramScale, routeWidth);
     metroMap.style.setProperty("--route-width", `${routeWidth}px`);
     metroMap.style.setProperty("--route-separation-width", `${routeWidth + Math.min(1.5, Math.max(0.65, diagramScale * 3))}px`);
     const { minimum, maximum } = getMapZoomLimits();

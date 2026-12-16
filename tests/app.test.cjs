@@ -116,6 +116,70 @@ test('站点长按只开快捷菜单，拖动或松手后不误触，线路点�
     assert.ok(!path.classList.contains('emphasized'));
 });
 
+test('默认单选，点击重叠段选中两线，双色并排，切回独立路段只选一条', async () => {
+    const app = await createApp(), svg = app.get('metro-map');
+    const tap = async target => {
+        const mouse = {target, button:0, pointerType:'mouse', pointerId:3, clientX:45, clientY:80};
+        await svg.fire('pointerdown', mouse);
+        await svg.fire('pointerup', {...mouse,type:'pointerup'});
+    };
+    const runs = svg.querySelectorAll('.shared-hit');
+    assert.deepEqual(runs.map(r=>r.getAttribute('data-track')).sort(),
+        ['line_1,line_3','line_3,line_22','line_8,line_gf']);
+    for (const run of runs) {
+        await tap(run);
+        const ids = run.getAttribute('data-track').split(',');
+        assert.equal(app.get('picked-lines').children.length,2);
+        const lanes = svg.querySelectorAll('.shared-lane').slice(1);
+        assert.deepEqual(lanes.map(l=>l.getAttribute('stroke')), ids.map(id =>
+            data['./data/lines.json'].find(line => line.id === id).color));
+        assert.notEqual(lanes[0].getAttribute('y1'),lanes[1].getAttribute('y1'));
+        await tap(svg.querySelectorAll('.metro-line').find(p=>p.getAttribute('data-track')===ids[0]));
+        assert.equal(app.get('picked-lines').children.length,1);
+        assert.equal(svg.querySelectorAll('.shared-lane').length,0);
+        await tap(svg);
+        assert.ok(app.get('picked-bar').hidden);
+    }
+});
+
+test('多选可追加共线段、标签移除、切换单选和清除全部，不限制线路数', async () => {
+    const app = await createApp(), g = app.get;
+    const legend = g('map-line-legend').children, chips = g('picked-lines');
+    await g('pick-many').click();
+    await g('lines-toggle').click();
+    await legend[4].click();
+    assert.equal(g('lines-panel').hidden,false);
+    app.evaluate('highlightLine("line_1,line_3")');
+    app.evaluate('highlightLine("line_1,line_3")');
+    assert.equal(chips.children.length,3);
+    await chips.children[1].click();
+    assert.equal(chips.children.length,2);
+    assert.equal(legend[0].getAttribute('aria-pressed'),'false');
+    await legend[4].click();
+    assert.equal(chips.children.length,1);
+    await g('highlight-clear').click();
+    for (const line of legend) await line.click();
+    assert.equal(chips.children.length,19);
+    await g('pick-one').click();
+    assert.equal(chips.children.length,1);
+    assert.equal(legend.at(-1).getAttribute('aria-pressed'),'true');
+    await g('highlight-clear').click();
+    assert.ok(g('picked-bar').hidden);
+    assert.deepEqual(saved(app),[]);
+});
+
+test('重叠识别区分普通交点、共用端点和三线局部重合', async () => {
+    const app = await createApp();
+    const result = app.evaluate(`findSharedRuns([
+        {id:'a',points:[{x:0,y:0},{x:160,y:0}]},
+        {id:'b',points:[{x:140,y:0},{x:20,y:0}]},
+        {id:'c',points:[{x:60,y:0},{x:100,y:0}]},
+        {id:'d',points:[{x:80,y:-60},{x:80,y:60}]},
+        {id:'e',points:[{x:160,y:0},{x:220,y:0}]}
+    ]).map(r=>r.ids.join()).join('|')`);
+    assert.equal(result, 'a,b|a,b,c|a,b');
+});
+
 test('共线段高亮在所有描边上方、站点下方，切换线路和清除后不残留', async () => {
     const app = await createApp(), svg = app.get('metro-map');
     const layer = svg.querySelector('.map-layer');

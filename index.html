@@ -179,17 +179,24 @@
                 <span><i class="map-key-dot transfer" aria-hidden="true"></i>换乘站</span>
                 <span><i class="map-key-dot stamped" aria-hidden="true"></i>已打卡</span>
             </div>
-                <p class="hint">点选线路高亮，点地图空白处恢复。右键或长按站点可打开快捷菜单。</p>
+                <p class="hint">点重叠段可同时高亮多条线路。多选时可连续点选图例，点地图空白处清除。右键或长按站点可打开快捷菜单。</p>
             <ul id="map-line-legend" class="map-line-legend" aria-label="线路颜色图例"></ul>
             </section>
             <div class="map-caption">
                 <h2 id="current-line-title">全部线路</h2>
                 <button class="star" id="filter-clear" hidden></button>
-                <button class="star" id="highlight-clear" hidden></button>
+                <div class="selection-mode" role="group" aria-label="线路高亮模式">
+                    <button id="pick-one" aria-pressed="true">单选</button>
+                    <button id="pick-many" aria-pressed="false">多选</button>
+                </div>
                 <button class="star" id="map-undo" hidden></button>
                 <button id="favorite-map" class="star" hidden></button>
                 <span id="progress-heading" class="sr"></span>
                 <span>已打卡 <b id="visited-count">0</b> / <b id="total-count">0</b> 站 · <b id="completion-rate">0%</b></span>
+            </div>
+            <div id="picked-bar" hidden>
+                <div id="picked-lines" aria-label="已高亮线路"></div>
+                <button class="star" id="highlight-clear" hidden>清除全部</button>
             </div>
             <div id="map-stage">
             <div class="map-toolbar zoom-tools" aria-label="地图缩放">

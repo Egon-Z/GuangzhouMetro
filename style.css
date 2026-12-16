@@ -695,7 +695,7 @@ header { background: var(--paper); color: var(--ink); padding: 16px 0; border-bo
 .dark .map-toolbar button:disabled { opacity: .55; }
 .dark .map-container { background: #202f42; --map-background: #202f42; --station-label-color: #f5f8ff; }
 .dark .metro-line-separation { stroke: #202f42; }
-.dark .metro-line, .dark .progress-section, .dark .highlight-track { filter: brightness(1.35); }
+.dark .metro-line, .dark .progress-section, .dark .highlight-track, .dark .shared-lane { filter: brightness(1.35); }
 .dark .hub-name { fill: #f5f8ff; }
 .dark :is(.hint,.map-key,.map-line-legend li,.line-selector label,#map-zoom-level,.station-record-date,.station-record-note,.station-record-empty,.record-hint,.line-stat-info span:last-child) { color: var(--muted); }
 .dark :is(.station-record-name,.record-section summary,#station-record-dialog label) { color: var(--ink); }
@@ -888,6 +888,24 @@ main { width: auto; margin: 0; padding: var(--top) 0 0; }
 .map-head #bulk-toggle { color: var(--accent); background: var(--tint); border-color: transparent; font-weight: 600; }
 .map-caption { flex-wrap: wrap; gap: 6px 10px; }
 .map-caption .star { padding: 5px 9px; }
+.selection-mode { display: flex; padding: 3px; border-radius: 10px; background: var(--edge); }
+.selection-mode button, #picked-lines button {
+    border: 0; border-radius: 7px; background: transparent; color: var(--muted);
+    padding: 6px 12px; font: inherit; white-space: nowrap; cursor: pointer;
+}
+.selection-mode [aria-pressed=true] { background: var(--paper); color: var(--accent); font-weight: 600; }
+#picked-bar, #picked-lines, #picked-lines button { display: flex; align-items: center; gap: 8px; }
+#picked-bar { padding: 5px 12px; border-bottom: 1px solid var(--edge); font-size: 14px; }
+#picked-lines { min-width: 0; overflow-x: auto; padding: 2px; }
+#picked-lines button { color: var(--ink); border: 1px solid var(--edge); border-radius: 18px; flex: none; }
+#picked-lines button::before { content: ""; background: var(--line); width: 11px; height: 11px; border-radius: 50%; }
+#picked-lines button:hover { border-color: var(--line); }
+#highlight-clear { flex: none; white-space: nowrap; }
+.shared-hit { cursor: pointer; }
+@media (max-width: 520px) {
+    .selection-mode button { padding: 7px 9px; }
+    #picked-bar { padding-inline: 6px; }
+}
 #map-undo, #history-undo { color: var(--accent); background: var(--tint); border: 0; }
 #history-undo { margin-bottom: 12px; }
 #bulk-options, .filter-row { display: flex; gap: 10px; align-items: center; margin-top: 12px; }
