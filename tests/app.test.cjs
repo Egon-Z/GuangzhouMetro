@@ -4,6 +4,37 @@ const { createApp, data, read } = require('./helpers/app-harness.cjs');
 const VISITED = 'guangzhouMetroVisited';
 const RECORDS = 'guangzhouMetroRecords';
 
+test('日历按日期去重统计换乘站，支持闰日、跨年和修改记录日期', async () => {
+    const app = await createApp({storage:{
+        [VISITED]: JSON.stringify(['xilang','kengkou']),
+        [RECORDS]: JSON.stringify({xilang:{date:'2024-02-29',note:''},kengkou:{date:'2024-02-29',note:''}})
+    }});
+    await app.get('months').children[0].click();
+    assert.equal(app.get('calendar').children.length, 29);
+    await app.get('calendar').children[28].click();
+    assert.match(app.get('day-info').textContent,/2 站.*西塱、坑口/);
+    await app.group('xilang').click();
+    app.get('record-date').value = '2023-12-31';
+    await app.get('save-record').click();
+    assert.match(app.get('month-title').textContent,/新增 1 站/);
+    assert.doesNotMatch(app.get('day-info').textContent,/西塱/);
+    await app.get('prev-month').click();
+    await app.get('prev-month').click();
+    assert.match(app.get('month-title').textContent,/2023 年 12 月 · 新增 1 站/);
+});
+
+test('排名按比例排序，可恢复原顺序，深色偏好重载后保留', async () => {
+    const app = await createApp({storage:{[VISITED]:JSON.stringify(['xilang'])}});
+    const first = () => app.get('line-statistics').children[0].children[0].children[0].textContent;
+    assert.match(first(), /22号线/);
+    assert.equal(app.get('completion-rate').textContent, '0.3%');
+    await app.get('rank-order').click();
+    assert.equal(first(), '1号线');
+    await app.get('theme').click();
+    const again = await createApp({storage:Object.fromEntries(app.storage.values)});
+    assert.ok(again.get('page').classList.contains('dark'));
+});
+
 test('隔站不点亮，补齐中间站亮两段，切换足迹和取消打卡即时更新', async () => {
     const app = await createApp();
     const lit = () => app.get('metro-map').querySelectorAll('.progress-section')

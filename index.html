@@ -8,26 +8,62 @@
     <link rel="stylesheet" href="style.css">
 </head>
 
-<body>
+<body id="page">
     <header>
-        <h1>广州地铁打卡地图</h1>
-        <p>记录你走过的每一站</p>
+        <div class="mast">
+            <svg width="42" height="42" viewBox="0 0 42 42" aria-hidden="true">
+                <rect width="42" height="42" rx="12" fill="#ce1738"/>
+                <path d="M12 28V14Q12 11 15 11H27Q30 11 30 14V28ZM16 28L12 33M26 28L30 33M12 21H30M21 11V21" stroke="white" stroke-width="2" fill="none"/>
+                <circle cx="16" cy="25" r="1.5" fill="white"/><circle cx="26" cy="25" r="1.5" fill="white"/>
+            </svg>
+            <h1>广州地铁打卡地图</h1>
+            <a href="#current-line-title">查看地图</a>
+            <button id="theme" type="button">深色模式</button>
+        </div>
     </header>
 
     <main>
         <section class="summary">
-            <h2>我的打卡进度</h2>
-
-            <p>已打卡：<span id="visited-count">0</span> 站</p>
-            <p>当前显示范围总站数：<span id="total-count">0</span> 站</p>
-            <p>当前显示范围完成率：<span id="completion-rate">0%</span></p>
-
-            <h3>各线路打卡进度</h3>
+            <div class="pass">
+                <svg viewBox="0 0 390 160" aria-hidden="true">
+                    <g fill="none" stroke-width="7">
+                        <path stroke="#ffba46" d="M0 170L80 90Q90 80 105 80H245Q260 80 270 70L355 -15"/>
+                        <path stroke="#32cdb9" d="M120 -10V100Q120 110 130 120L180 170"/>
+                        <path stroke="#ff5570" d="M160 -10L205 35Q215 45 230 45H310Q330 45 330 65V170"/>
+                        <path stroke="#7dafff" d="M220 175L265 130Q275 120 290 120H410"/>
+                    </g>
+                    <g fill="white" stroke="#142b43" stroke-width="3">
+                        <circle cx="120" cy="80" r="9"/><circle cx="295" cy="45" r="9"/><circle cx="330" cy="120" r="9"/>
+                        <circle cx="120" cy="28" r="5"/><circle cx="195" cy="80" r="5"/><circle cx="330" cy="82" r="5"/>
+                    </g>
+                </svg>
+                <h2 id="progress-heading">全网打卡进度</h2>
+                <div class="metrics">
+                    <div>已打卡<strong id="visited-count">0</strong></div>
+                    <div>总站数<strong id="total-count">0</strong></div>
+                    <div>完成率<strong id="completion-rate">0%</strong></div>
+                </div>
+            </div>
+            <div class="dashboard">
+            <section class="panel">
+            <div class="spread"><h3>各线路打卡进度</h3>
+            <button id="rank-order" type="button" aria-pressed="true">按完成率排名</button></div>
             <div id="line-statistics"></div>
             <div class="map-toolbar">
                 <button id="toggle-line-statistics" type="button" aria-expanded="false" aria-controls="line-statistics">展开全部线路</button>
             </div>
-            <div class="map-toolbar">
+            </section>
+            <section class="panel">
+                <div class="spread"><h3>打卡日历</h3><button id="today" type="button">回到本月</button></div>
+                <div class="spread month"><button id="prev-month" aria-label="上个月">‹</button>
+                <strong id="month-title" aria-live="polite"></strong><button id="next-month" aria-label="下个月">›</button></div>
+                <div class="week"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
+                <div id="calendar"></div>
+                <p id="day-info" aria-live="polite"></p>
+                <details><summary>每月新增站点</summary><div id="months"></div></details>
+            </section>
+            </div>
+            <div class="map-toolbar backup">
                 <button id="export-records" type="button">导出打卡备份</button>
                 <button id="import-records" type="button">导入备份</button>
                 <input id="backup-file" type="file" accept="application/json,.json" hidden>

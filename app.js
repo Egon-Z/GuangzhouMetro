@@ -116,8 +116,103 @@ function refreshSections() {
         `已点亮 ${count} / ${sections.length} 段 · 相邻两站均打卡即点亮`;
 }
 
+const dashboard = id => document.getElementById(id);
+const theme = dashboard("theme");
+function applyTheme(dark) {
+    dashboard("page").classList.toggle("dark", dark);
+    theme.textContent = dark ? "浅色模式" : "深色模式";
+}
+try { applyTheme(localStorage.getItem("metroTheme") === "dark"); }
+catch { applyTheme(false); }
+theme.addEventListener("click", () => {
+    const dark = !dashboard("page").classList.contains("dark");
+    applyTheme(dark);
+    try { localStorage.setItem("metroTheme", dark ? "dark" : "light"); }
+    catch { /* 存储不可用时仍可切换当前页面 */ }
+});
+
+let ranked = true;
+dashboard("rank-order").addEventListener("click", () => {
+    ranked = !ranked;
+    dashboard("rank-order").setAttribute("aria-pressed", String(ranked));
+    updateStatistics(currentStations.length);
+});
+
+let month = getLocalDate().slice(0, 7);
+let selectedDay = "";
+function showMonth(value) {
+    month = value;
+    selectedDay = "";
+    renderCalendar();
+}
+function shiftMonth(delta) {
+    const date = new Date(month + "-01T00:00:00Z");
+    date.setUTCMonth(date.getUTCMonth() + delta);
+    if (date.getUTCFullYear() > 0 && date.getUTCFullYear() < 10000)
+        showMonth(date.toISOString().slice(0, 7));
+}
+dashboard("prev-month").addEventListener("click", () => shiftMonth(-1));
+dashboard("next-month").addEventListener("click", () => shiftMonth(1));
+dashboard("today").addEventListener("click", () => showMonth(getLocalDate().slice(0,7)));
+
+function renderCalendar() {
+    const days = new Map(), months = new Map();
+    for (const {id, name} of allStations) {
+        const date = stationRecords[id]?.date;
+        if (!visitedStations.has(id) || !date) continue;
+        if (!days.has(date)) days.set(date, []);
+        days.get(date).push(name);
+        const key = date.slice(0,7);
+        months.set(key, (months.get(key) || 0) + 1);
+    }
+    const grid = dashboard("calendar");
+    grid.replaceChildren();
+    const first = new Date(month + "-01T00:00:00Z");
+    const start = (first.getUTCDay() + 6) % 7 + 1;
+    first.setUTCMonth(first.getUTCMonth() + 1, 0);
+    const today = getLocalDate();
+    dashboard("month-title").textContent = month.replace("-", " 年 ") + " 月 · 新增 " + (months.get(month) || 0) + " 站";
+    const info = dashboard("day-info");
+    info.textContent = months.has(month) ? "选择有颜色的日期查看站名" : "本月暂无打卡记录";
+    for (let day = 1; day <= first.getUTCDate(); day++) {
+        const date = month + "-" + String(day).padStart(2, "0");
+        const names = days.get(date);
+        const cell = document.createElement(names ? "button" : "span");
+        cell.textContent = day;
+        if (day === 1) cell.style.gridColumnStart = start;
+        if (date === today) cell.setAttribute("aria-current", "date");
+        if (names) {
+            cell.setAttribute("aria-label", date + " 打卡 " + names.length + " 站");
+            cell.setAttribute("aria-pressed", String(selectedDay === date));
+            const detail = day + " 日 · " + names.length + " 站　" + names.join("、");
+            if (selectedDay === date) info.textContent = detail;
+            cell.addEventListener("click", () => {
+                selectedDay = date;
+                for (const button of grid.children) {
+                    if (button.tagName.toLowerCase() === "button") button.setAttribute("aria-pressed", String(button === cell));
+                }
+                info.textContent = detail;
+            });
+        }
+        grid.appendChild(cell);
+    }
+    const list = dashboard("months");
+    list.replaceChildren();
+    const max = Math.max(1, ...months.values());
+    for (const key of [...months.keys()].sort().reverse()) {
+        const row = document.createElement("button");
+        row.textContent = key + "　" + months.get(key) + " 站";
+        row.style.setProperty("--share", months.get(key) / max * 100 + "%");
+        row.addEventListener("click", () => showMonth(key));
+        list.appendChild(row);
+    }
+    if (!months.size) list.textContent = "打卡后可查看各月新增站数";
+}
+
 function updateStatistics(total) {
     refreshSections();
+    renderCalendar();
+    dashboard("progress-heading").textContent = displayMode === "all" ? "全网打卡进度" : currentLineTitle.textContent + "打卡进度";
 
     // 统计当前显示范围内的打卡数量
     const visited = currentStations.filter(
@@ -126,7 +221,7 @@ function updateStatistics(total) {
 
     const rate = total === 0
         ? 0
-        : Math.round((visited / total) * 100);
+        : Math.round((visited / total) * 1000) / 10;
 
     visitedCount.textContent = visited;
     totalCount.textContent = total;
@@ -135,13 +230,14 @@ function updateStatistics(total) {
     // 分别统计每条线路
     lineStatistics.replaceChildren();
 
-    allLines.slice(0, lineStatisticsExpanded ? allLines.length : 5).forEach(line => {
+    const counts = new Map(allLines.map(line => [line, line.stationIds.filter(id => visitedStations.has(id)).length]));
+    const ratio = line => counts.get(line) / line.stationIds.length;
+    const ordered = ranked ? [...allLines].sort((a,b) => ratio(b) - ratio(a)) : allLines;
+    ordered.slice(0, lineStatisticsExpanded ? ordered.length : 5).forEach((line, index) => {
 
         const lineTotal = line.stationIds.length;
 
-        const lineVisited = line.stationIds.filter(
-            id => visitedStations.has(id)
-        ).length;
+        const lineVisited = counts.get(line);
 
         const lineRate = lineTotal === 0
             ? 0
@@ -156,8 +252,8 @@ function updateStatistics(total) {
         info.className = "line-stat-info";
 
         const name = document.createElement("span");
-        name.textContent = line.name || line.id;
-        name.style.color = line.color;
+        name.textContent = (ranked ? String(index + 1).padStart(2, "0") + "　" : "") + line.name;
+        name.style.setProperty("--line", line.color);
 
         const progressText = document.createElement("span");
         progressText.textContent =
@@ -1082,6 +1178,7 @@ saveRecordButton.addEventListener("click", () => {
 
     saveStationRecords();
     renderStationRecords();
+    renderCalendar();
 
     recordDialog.close();
     editingStation = null;
