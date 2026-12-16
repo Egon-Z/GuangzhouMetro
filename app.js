@@ -80,18 +80,6 @@ function loadVisitedStations() {
     }
 }
 
-// 保存本地打卡记录
-function saveVisitedStations() {
-    try {
-        localStorage.setItem(
-            STORAGE_KEY,
-            JSON.stringify([...visitedStations])
-        );
-    } catch (error) {
-        console.error("保存打卡记录失败：", error);
-        alert("记录保存失败，请检查浏览器的本地存储设置。");
-    }
-}
 
 
 // 更新统计
@@ -320,20 +308,10 @@ function toggleStation(station, marker, group) {
         openStationRecord(station, marker, group);
     } else {
         // 未打卡：添加打卡记录
-        visitedStations.add(station.id);
-
-        stationRecords[station.id] = {
-            date: getLocalDate(),
-            note: ""
-        };
-
-        saveVisitedStations();
-        saveStationRecords();
-
-        syncStationMarkers(station.id);
-
-        renderStationRecords();
-        updateStatistics(currentStations.length);
+        const visited = new Set(visitedStations).add(station.id);
+        const records = {...stationRecords, [station.id]: {date: getLocalDate(), note: ""}};
+        try { commitRecords(visited, records, favorites, "打卡 " + station.name); }
+        catch (error) { alert(error.message); return; }
 
         // 自动打开编辑窗口
         openStationRecord(station, marker, group);
@@ -604,6 +582,7 @@ function renderMetroMap(stations, layout, line, append = false, drawnStations = 
     });
 
     path.style.stroke = line.color;
+    path.setAttribute("data-track", line.id);
     const separation = createSvgElement("path", {
         d: pathData,
         class: "metro-line-separation",
@@ -711,17 +690,30 @@ function renderMetroMap(stations, layout, line, append = false, drawnStations = 
             }));
         }
         group.appendChild(marker);
+        const star = createSvgElement("text", {x, y, class:"map-star", "aria-hidden":"true","text-anchor":"middle","dy":".35em"});
+        star.textContent = "★";
+        group.appendChild(star);
         group.appendChild(createSvgElement("circle", {
             cx:x, cy:y, r:18, fill:"transparent", class:"station-hit"
         }));
         group.appendChild(label);
 
+        group.addEventListener("contextmenu", event => {
+            event.preventDefault();
+            if (fingers.size > 1) return;
+            showStationActions(station);
+        });
         group.addEventListener("click", event => {
+            if (actionDialog.open) return;
             if (event.detail && Date.now() < suppressTapUntil) return;
             toggleStation(station, marker, group);
         });
 
         group.addEventListener("keydown", event => {
+            if (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")) {
+                event.preventDefault();
+                return showStationActions(station);
+            }
             if (event.key === "Enter" || event.key === " ") {
                 event.preventDefault();
                 toggleStation(station, marker, group);
@@ -789,6 +781,100 @@ function findJourney(start, end, fewStops) {
     return null;
 }
 
+const actionDialog = dashboard("station-actions");
+let actionStation;
+let highlightId = "";
+let pressedTrack = null;
+const filterLabels = {all:"全部站点",visited:"已打卡",unvisited:"未打卡",favorite:"仅收藏"};
+function matchesFilter(id) {
+    switch (dashboard("station-filter").value) {
+        case "visited": return visitedStations.has(id);
+        case "unvisited": return !visitedStations.has(id);
+        case "favorite": return favorites.has(id);
+        default: return true;
+    }
+}
+function refreshMapOptions() {
+    if (!mapLayer) return;
+    const mode = dashboard("station-filter").value || "all";
+    const active = allLines.find(line => line.id === highlightId);
+    const clear = dashboard("highlight-clear");
+    clear.hidden = !active;
+    clear.textContent = active ? active.name + " ×" : "";
+    let count = 0;
+    for (const group of mapLayer.querySelectorAll(".station-group")) {
+        const id = group.getAttribute("data-station-id");
+        const match = matchesFilter(id);
+        if (match) count++;
+        group.classList.toggle("filtered-out", !match);
+        group.classList.toggle("starred", favorites.has(id));
+        group.classList.toggle("dimmed", !!active && !stopIndex.get(id)?.lineIds.includes(highlightId));
+    }
+    dashboard("filter-clear").hidden = mode === "all";
+    dashboard("filter-clear").textContent = filterLabels[mode] + " " + count + " 站 ×";
+    for (const path of mapLayer.querySelectorAll(".metro-line")) {
+        const selected = path.getAttribute("data-track") === highlightId;
+        path.classList.toggle("dimmed", !!active && !selected);
+        path.classList.toggle("emphasized", !!active && selected);
+    }
+    for (const {path,lineId} of sections)
+        path.classList.toggle("dimmed", !!active && lineId !== highlightId);
+    for (const item of dashboard("map-line-legend").children)
+        item.setAttribute("aria-pressed", String(item.getAttribute("data-track") === highlightId));
+    updateZoomStatus();
+}
+function highlightLine(id) {
+    if (displayMode !== "all") {
+        displayModeSelect.value = "all";
+        displayModeSelect.dispatchEvent(new Event("change"));
+    }
+    if (journeyEdges) clearJourney();
+    highlightId = highlightId === id ? "" : id;
+    openDrawer(null);
+    refreshMapOptions();
+}
+dashboard("highlight-clear").addEventListener("click", () => highlightLine(""));
+dashboard("station-filter").addEventListener("change", () => {
+    refreshMapOptions();
+    openDrawer(null);
+});
+dashboard("filter-clear").addEventListener("click", () => {
+    dashboard("station-filter").value = "all";
+    refreshMapOptions();
+});
+function showStationActions(station) {
+    if (actionDialog.open) return;
+    actionStation = station;
+    suppressTapUntil = Date.now() + 600;
+    dashboard("action-title").textContent = station.name;
+    dashboard("action-lines").textContent = allLines.filter(l => station.lineIds.includes(l.id)).map(l => l.name).join(" · ");
+    const closed = station.status === "temporarily_closed";
+    dashboard("action-visit").textContent = visitedStations.has(station.id) ? "编辑日期与备注" : "打卡并写备注";
+    dashboard("action-visit").disabled = closed && !visitedStations.has(station.id);
+    dashboard("action-star").textContent = favorites.has(station.id) ? "★ 取消收藏" : "☆ 收藏站点";
+    dashboard("action-start").disabled = dashboard("action-end").disabled = closed;
+    actionDialog.showModal();
+}
+dashboard("action-close").addEventListener("click", () => actionDialog.close());
+dashboard("action-visit").addEventListener("click", () => {
+    actionDialog.close();
+    toggleStation(actionStation, null, null);
+});
+dashboard("action-star").addEventListener("click", () => {
+    actionDialog.close();
+    setFavorite(actionStation, !favorites.has(actionStation.id));
+});
+for (const [key, input] of [["action-start", originInput], ["action-end", destinationInput]]) {
+    dashboard(key).addEventListener("click", () => {
+        actionDialog.close();
+        if (expandedMap) toggleMapStage();
+        clearJourney();
+        openDrawer("plan");
+        input.value = actionStation.name;
+        (input === originInput ? destinationInput : originInput).focus();
+    });
+}
+
 const favoriteKey = "guangzhouMetroFavorites";
 let favorites = new Set();
 try {
@@ -824,6 +910,7 @@ function setFavorite(station, add) {
 }
 function renderFavorites() {
     updateStars();
+    refreshMapOptions();
     const list = dashboard("favorites");
     list.replaceChildren();
     const stations = [...favorites].reverse().map(id => stopIndex.get(id)).filter(Boolean);
@@ -863,7 +950,36 @@ for (const key of ["favorite-map", "favorite-record"]) {
 }
 
 // 批量打卡和导入共用写入逻辑，写入失败时恢复之前的值。
-function commitRecords(visited, records, stars = favorites) {
+let lastVisitChange = null;
+function showUndo(change) {
+    lastVisitChange = change;
+    for (const id of ["map-undo", "history-undo"]) {
+        dashboard(id).hidden = !change;
+        dashboard(id).textContent = change ? "↶ 撤销" + change.label : "";
+    }
+}
+function undoVisit() {
+    if (!lastVisitChange) return;
+    const {prior, removed} = lastVisitChange;
+    const visited = new Set(visitedStations);
+    const records = {...stationRecords};
+    for (const id of removed) {
+        visited.delete(id);
+        delete records[id];
+    }
+    for (const [id, record] of prior) {
+        visited.add(id);
+        if (record) records[id] = record;
+    }
+    try {
+        commitRecords(visited, records);
+        dashboard("batch-status").textContent = "已撤销";
+    } catch (error) { alert(error.message); }
+}
+dashboard("map-undo").addEventListener("click", undoVisit);
+dashboard("history-undo").addEventListener("click", undoVisit);
+
+function commitRecords(visited, records, stars = favorites, label = "") {
     const writes = [[STORAGE_KEY, [...visited]], [RECORD_STORAGE_KEY, records]];
     if (stars !== favorites) writes.push([favoriteKey, [...stars]]);
     const undo = [];
@@ -880,6 +996,11 @@ function commitRecords(visited, records, stars = favorites) {
         }
         throw new Error("浏览器存储空间不足，未保存。请先导出备份。");
     }
+    showUndo(label ? {
+        label,
+        removed: [...visited].filter(id => !visitedStations.has(id)),
+        prior: [...visitedStations].filter(id => !visited.has(id)).map(id => [id, stationRecords[id]])
+    } : null);
     visitedStations = visited;
     stationRecords = records;
     favorites = stars;
@@ -888,9 +1009,52 @@ function commitRecords(visited, records, stars = favorites) {
     updateStatistics(currentStations.length);
 }
 
+let bulkMode = "route";
+let bulkOpen = false;
+function configureBulk(mode) {
+    bulkMode = mode;
+    dashboard("bulk-mode").value = mode;
+    dashboard("journey").hidden = mode !== "route";
+    dashboard("bulk-line").hidden = mode !== "line";
+    dashboard("bulk-search").hidden = mode !== "manual";
+    dashboard("bulk-selected").hidden = mode !== "manual";
+    dashboard("batch-all-row").hidden = mode === "manual";
+    dashboard("batch-title").textContent = mode === "route" ? "沿途批量打卡" : "选择打卡站点";
+    dashboard("batch-hint").textContent = (mode === "route" ? "含起点和终点。" :
+        mode === "line" ? "默认选中全线未打卡站点，可按需取消。" : "跨线路搜索并勾选站点。") + "已有记录不会被覆盖。";
+    if (mode === "route") {
+        if (!journeyEdges) clearJourney();
+        if (bulkOpen) dashboard("batch").open = true;
+        return;
+    }
+    clearJourney();
+    const line = allLines.find(l => l.id === dashboard("bulk-line").value) || allLines[0];
+    const ids = mode === "line" ? line.stationIds : allStations.map(s => s.id);
+    routeIds = [...new Set(ids)].filter(id => stopIndex.get(id)?.status !== "temporarily_closed");
+    dashboard("bulk-search").value = "";
+    dashboard("batch-date").value = getLocalDate();
+    dashboard("batch").hidden = false;
+    dashboard("batch").open = true;
+    renderBatch();
+}
+dashboard("bulk-mode").addEventListener("change", e => configureBulk(e.target.value));
+dashboard("bulk-line").addEventListener("change", () => configureBulk("line"));
+dashboard("bulk-toggle").addEventListener("click", () => {
+    if (bulkOpen) return openDrawer(null);
+    openDrawer("bulk");
+});
+function filterBatch() {
+    const query = dashboard("bulk-search").value.trim();
+    for (const {id, input} of batchChoices)
+        input.parentElement.hidden = bulkMode === "manual" && !stopIndex.get(id).name.includes(query);
+}
+dashboard("bulk-search").addEventListener("input", filterBatch);
+
 function updateBatchCount() {
     const available = batchChoices.filter(c => !c.input.disabled);
     const count = available.filter(c => c.input.checked).length;
+    if (bulkMode === "manual") dashboard("bulk-selected").textContent =
+        available.filter(c => c.input.checked).map(c => stopIndex.get(c.id).name).join(" · ") || "尚未选择站点";
     const all = dashboard("batch-all");
     all.checked = !!count && count === available.length;
     all.indeterminate = !!count && count < available.length;
@@ -906,7 +1070,7 @@ function renderBatch() {
         const input = document.createElement("input");
         input.type = "checkbox";
         input.disabled = visitedStations.has(id);
-        input.checked = !input.disabled && (previous.get(id) ?? true);
+        input.checked = !input.disabled && (previous.get(id) ?? (bulkMode !== "manual"));
         input.addEventListener("change", updateBatchCount);
         const label = document.createElement("label");
         const name = document.createElement("span");
@@ -915,6 +1079,7 @@ function renderBatch() {
         list.appendChild(label);
         return {id, input};
     });
+    filterBatch();
     updateBatchCount();
 }
 dashboard("batch-all").addEventListener("change", event => {
@@ -935,7 +1100,7 @@ dashboard("batch-confirm").addEventListener("click", () => {
     const count = visited.size - visitedStations.size;
     if (!count) return;
     try {
-        commitRecords(visited, records);
+        commitRecords(visited, records, favorites, "打卡 " + count + " 站");
         status.textContent = "已新增 " + count + " 站";
     } catch (error) { status.textContent = error.message; }
 });
@@ -977,6 +1142,9 @@ function planJourney(event) {
     }
     const path = [];
     for (let n = result; n.previous; n = n.previous) path.unshift(n);
+    highlightId = "";
+    dashboard("station-filter").value = "all";
+    refreshMapOptions();
     journeyEdges = new Set();
     const legs = [];
     for (const n of path) {
@@ -1008,6 +1176,7 @@ function planJourney(event) {
         .filter(id => stopIndex.get(id).status !== "temporarily_closed");
     dashboard("batch-date").value = getLocalDate();
     dashboard("batch").hidden = false;
+    dashboard("batch").open = bulkOpen;
     renderBatch();
     dashboard("clear-route").hidden = false;
     progressButton.disabled = true;
@@ -1103,7 +1272,21 @@ async function initializeApp() {
         const legend = document.getElementById("map-line-legend");
         legend.replaceChildren();
         allLines.forEach(line => {
+            const option = document.createElement("option");
+            option.value = line.id;
+            option.textContent = line.name;
+            dashboard("bulk-line").appendChild(option);
             const item = document.createElement("li");
+            item.setAttribute("data-track", line.id);
+            item.setAttribute("tabindex", "0");
+            item.setAttribute("role", "button");
+            item.addEventListener("click", () => highlightLine(line.id));
+            item.addEventListener("keydown", event => {
+                if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    highlightLine(line.id);
+                }
+            });
             item.style.setProperty("--legend-color", line.color);
             const swatch = document.createElement("span");
             swatch.className = "line-legend-swatch";
@@ -1245,7 +1428,7 @@ function toggleMapStage() {
 }
 fullscreen.addEventListener("click", toggleMapStage);
 document.addEventListener("keyup", event => {
-    if (event.key === "Escape" && expandedMap && !recordDialog.open) toggleMapStage();
+    if (event.key === "Escape" && expandedMap && !recordDialog.open && !actionDialog.open) toggleMapStage();
 });
 
 function gesture() {
@@ -1270,10 +1453,23 @@ function moveFinger(event) {
 }
 
 function startMapDrag(event) {
+    const track = event.target?.getAttribute?.("data-track");
+    pressedTrack = track && !fingers.size && displayMode === "all" && event.button === 0
+        ? {id:track, x:event.clientX, y:event.clientY, pointer:event.pointerId} : null;
     if (event.pointerType === "touch") {
         if (!fingers.size) suppressTapUntil = 0;
-        fingers.set(event.pointerId, {x:event.clientX, y:event.clientY, moved:false});
+        const finger = {x:event.clientX, y:event.clientY, moved:false};
+        fingers.set(event.pointerId, finger);
         if (fingers.size > 1) for (const finger of fingers.values()) finger.moved = true;
+        const group = event.target?.closest?.(".station-group");
+        if (group && !finger.moved) {
+            const station = stopIndex.get(group.getAttribute("data-station-id"));
+            setTimeout(() => {
+                if (fingers.get(event.pointerId) !== finger || finger.moved || fingers.size !== 1) return;
+                finger.moved = true;
+                showStationActions(station);
+            }, 530);
+        }
         return;
     }
     // 点击站点时不启动拖动，避免影响站点打卡
@@ -1294,6 +1490,7 @@ function startMapDrag(event) {
 
 // 拖动地图
 function moveMap(event) {
+    if (pressedTrack && Math.hypot(event.clientX-pressedTrack.x,event.clientY-pressedTrack.y) > 5) pressedTrack = null;
     if (event.pointerType === "touch") return moveFinger(event);
     if (!isDraggingMap) return;
 
@@ -1314,6 +1511,9 @@ function moveMap(event) {
 
 // 结束拖动
 function endMapDrag(event) {
+    if (pressedTrack && event.type === "pointerup" && event.pointerId === pressedTrack.pointer)
+        highlightLine(pressedTrack.id);
+    pressedTrack = null;
     if (event.pointerType === "touch") {
         if (fingers.get(event.pointerId)?.moved) suppressTapUntil = Date.now() + 450;
         fingers.delete(event.pointerId);
@@ -1479,6 +1679,7 @@ function renderLineSegments(line, layout, stationMap, append, drawnStations = ne
 }
 
 function renderSelectedLine(stationMap) {
+    highlightId = "";
     focusedStation = null;
     updateStars();
     const line = allLines.find(
@@ -1518,6 +1719,7 @@ function renderSelectedLine(stationMap) {
     placeStationLabels();
     fitMap();
     updateStatistics(currentStations.length);
+    refreshMapOptions();
 }
 // 绘制全部线路
 function renderAllLines(stationMap) {
@@ -1562,18 +1764,24 @@ function renderAllLines(stationMap) {
 
     fitMap();
     updateStatistics(currentStations.length);
+    refreshMapOptions();
 }
 let currentView = "home";
 function openDrawer(name) {
+    bulkOpen = name === "bulk";
+    dashboard("bulk-toggle").setAttribute("aria-expanded", String(bulkOpen));
+    dashboard("bulk-options").hidden = !bulkOpen;
+    dashboard("plan-heading").textContent = bulkOpen ? "批量打卡" : "路线规划";
+    if ((bulkOpen && bulkMode === "route") || (name === "plan" && bulkMode !== "route")) configureBulk("route");
     for (const key of ["plan", "lines"]) {
-        dashboard(key + "-panel").hidden = name !== key;
+        dashboard(key + "-panel").hidden = name !== key && !(key === "plan" && bulkOpen);
         dashboard(key + "-toggle").setAttribute("aria-expanded", String(name === key));
     }
     dashboard("search-results").hidden = true;
 }
 for (const key of ["plan", "lines"]) {
     dashboard(key + "-toggle").addEventListener("click", () =>
-        openDrawer(dashboard(key + "-panel").hidden ? key : null));
+        openDrawer(dashboard(key + "-panel").hidden || bulkOpen ? key : null));
     dashboard(key + "-close").addEventListener("click", () => openDrawer(null));
 }
 dashboard("search-query").addEventListener("focus", () => openDrawer(null));
@@ -1643,16 +1851,12 @@ cancelVisitButton.addEventListener("click", () => {
 
     const { station } = editingStation;
 
-    visitedStations.delete(station.id);
-    delete stationRecords[station.id];
-
-    saveVisitedStations();
-    saveStationRecords();
-    renderStationRecords();
-
-    syncStationMarkers(station.id);
-
-    updateStatistics(currentStations.length);
+    const visited = new Set(visitedStations);
+    visited.delete(station.id);
+    const records = {...stationRecords};
+    delete records[station.id];
+    try { commitRecords(visited, records, favorites, "取消打卡 " + station.name); }
+    catch (error) { alert(error.message); return; }
 
     recordDialog.close();
     editingStation = null;
@@ -1686,6 +1890,9 @@ function focusStation(id) {
     const group = [...mapLayer.querySelectorAll(".station-group")]
         .find(item => item.getAttribute("data-station-id") === id);
     focusedStation = station;
+    highlightId = "";
+    dashboard("station-filter").value = "all";
+    refreshMapOptions();
     updateStars();
     group?.classList.add("search-highlight");
     group?.scrollIntoView({ behavior: "smooth", block: "center", inline: "center" });
@@ -1835,15 +2042,17 @@ function updateOverview(scale) {
         return false;
     }
     for (const line of allLines) {
+        if (highlightId && highlightId !== line.id) continue;
         const path = pathsByLine[line.id][0];
         const number = line.name.split("号")[0].replace(/线$/, "");
         [path[0], path.at(-1), ...path].some(p => place(p, number, line.color));
     }
-    const hubs = currentStations.filter(s => s.lineIds.length > 1)
+    const visible = currentStations.filter(s => matchesFilter(s.id) && (!highlightId || s.lineIds.includes(highlightId)));
+    const hubs = visible.filter(s => s.lineIds.length > 1)
         .sort((a,b) => b.lineIds.length - a.lineIds.length);
     for (const hub of hubs) place(stations[hub.id], hub.name);
-    if (scale >= 0.21) {
-        for (const s of currentStations) {
+    if (scale >= 0.21 || highlightId || visible.length < 45) {
+        for (const s of visible) {
             if (s.lineIds.length === 1 && s.status !== "temporarily_closed") place(stations[s.id], s.name);
         }
     }
@@ -1854,6 +2063,7 @@ function updateZoomStatus() {
     const width = metroMap.getBoundingClientRect().width;
     // 保留总览时的可见性，同时避免固定粗线压住密集城区的站点。
     const diagramScale = width / metroMap.viewBox.baseVal.width;
+    metroMap.style.setProperty("--star-size", Math.max(22, 13 / Math.max(.01, diagramScale)) + "px");
     updateOverview(diagramScale);
     const routeWidth = Math.min(4, Math.max(1.9, diagramScale * 9));
     metroMap.style.setProperty("--route-width", `${routeWidth}px`);
@@ -1875,7 +2085,7 @@ function updateZoomStatus() {
 }
 
 document.addEventListener("keydown", event => {
-    if (currentView !== "map" && globalThis.location) return;
+    if (actionDialog.open || (currentView !== "map" && globalThis.location)) return;
     if (event.key === "Escape" && !recordDialog.open) openDrawer(null);
     const target = event.target;
     const tag = target?.tagName?.toLowerCase();

@@ -4,6 +4,118 @@ const { createApp, data, read } = require('./helpers/app-harness.cjs');
 const VISITED = 'guangzhouMetroVisited';
 const RECORDS = 'guangzhouMetroRecords';
 
+test('独立入口整线批量打卡，撤销只移除本批新增站点并保留收藏', async () => {
+    const app = await createApp(), g = app.get, id = app.station('坑口').id;
+    await app.importBackup({...backup([id],{[id]:{date:'2026-01-10',note:'保留'}}),favorites:[id]});
+    await g('bulk-toggle').click();
+    g('bulk-mode').value = 'line';
+    await g('bulk-mode').fire('change');
+    g('bulk-line').value = 'line_1';
+    await g('bulk-line').fire('change');
+    assert.equal(g('batch-list').children.length,16);
+    await g('batch-confirm').click();
+    assert.equal(saved(app).length,16);
+    app.storage.failNextKey = RECORDS;
+    await g('map-undo').click();
+    assert.equal(saved(app).length,16);
+    await g('history-undo').click();
+    assert.deepEqual(saved(app),[id]);
+    assert.equal(record(app)[id].note,'保留');
+    assert.ok(app.group(id).classList.contains('starred'));
+    assert.equal(g('map-undo').hidden,true);
+});
+
+test('手动多选默认不选中，跨搜索保留选择，单站撤销和取消后恢复备注', async () => {
+    const app = await createApp(), g = app.get;
+    await g('bulk-toggle').click();
+    g('bulk-mode').value = 'manual';
+    await g('bulk-mode').fire('change');
+    assert.ok(g('batch-confirm').disabled);
+    for (const name of ['广州南站','芳村']) {
+        g('bulk-search').value = name;
+        await g('bulk-search').fire('input');
+        const row = g('batch-list').children.find(r=> !r.hidden && r.children[1].textContent === name);
+        row.children[0].checked = true;
+        await row.children[0].fire('change');
+    }
+    await g('batch-confirm').click();
+    assert.equal(saved(app).length,2);
+    const id = app.station('坑口').id;
+    await app.group(id).click();
+    await g('close-record').click();
+    await g('map-undo').click();
+    assert.ok(!saved(app).includes(id));
+    const old = app.station('芳村').id;
+    await app.group(old).click();
+    g('record-note').value = '测试';
+    await g('save-record').click();
+    await app.group(old).click();
+    await g('cancel-visit').click();
+    await g('map-undo').click();
+    assert.equal(record(app)[old].note,'测试');
+});
+
+test('右键快捷菜单设置起终点和收藏，筛选与高亮不改变打卡', async () => {
+    const app = await createApp(), g = app.get;
+    const a = app.group(app.station('坑口').id), b = app.group(app.station('广州南站').id);
+    await a.fire('contextmenu');
+    assert.ok(g('station-actions').open);
+    await g('action-star').click();
+    assert.ok(a.classList.contains('starred'));
+    g('station-filter').value = 'favorite';
+    await g('station-filter').fire('change');
+    assert.ok(!a.classList.contains('filtered-out'));
+    assert.ok(b.classList.contains('filtered-out'));
+    await g('filter-clear').click();
+    await g('map-line-legend').children[0].click();
+    assert.ok(b.classList.contains('dimmed'));
+    assert.ok(!a.classList.contains('dimmed'));
+    await g('highlight-clear').click();
+    assert.ok(!b.classList.contains('dimmed'));
+    await a.fire('contextmenu');
+    await g('action-start').click();
+    await b.fire('contextmenu');
+    await g('action-end').click();
+    assert.equal(g('origin').value,'坑口');
+    assert.equal(g('destination').value,'广州南站');
+    assert.deepEqual(saved(app),[]);
+});
+
+test('站点长按只开快捷菜单，拖动或松手后不误触，线路点击与拖动区分', async () => {
+    const app = await createApp(), svg = app.get('metro-map'), menu = app.get('station-actions');
+    app.evaluate('let later; setTimeout = fn => { later = fn; }');
+    const touch = {target:app.group(app.station('坑口').id), pointerId:5, pointerType:'touch', clientX:100,clientY:80};
+    await svg.fire('pointerdown',touch);
+    await svg.fire('pointermove',{...touch,clientX:140});
+    app.evaluate('later()');
+    assert.ok(!menu.open);
+    await svg.fire('pointerup',touch);
+    await svg.fire('pointerdown',touch);
+    await svg.fire('pointerup',touch);
+    app.evaluate('later()');
+    assert.ok(!menu.open);
+    await svg.fire('pointerdown',touch);
+    app.evaluate('later()');
+    assert.ok(menu.open);
+    await svg.fire('pointerup',touch);
+    await app.get('action-close').click();
+    await touch.target.fire('click',{detail:1});
+    assert.deepEqual(saved(app),[]);
+    const path = svg.querySelector('.metro-line');
+    const mouse = {target:path, button:0,pointerId:9,pointerType:'mouse',clientX:60,clientY:40};
+    const release = () => svg.fire('pointerup',{...mouse,type:'pointerup'});
+    await svg.fire('pointerdown',mouse);
+    await svg.fire('pointermove',{...mouse,clientX:110});
+    await release();
+    assert.ok(app.get('highlight-clear').hidden);
+    await svg.fire('pointerdown',mouse);
+    await release();
+    assert.ok(path.classList.contains('emphasized'));
+    await svg.fire('pointerdown',mouse);
+    await release();
+    assert.ok(!path.classList.contains('emphasized'));
+});
+
 async function planBatch(app, from, to) {
     app.get('origin').value = from;
     app.get('destination').value = to;

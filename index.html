@@ -105,6 +105,7 @@
                 <div id="favorites"></div>
             </section>
             <section class="panel" id="history-panel">
+                <button id="history-undo" hidden></button>
                 <div class="spread"><h3>足迹时间轴</h3><span id="day-count"></span></div>
                 <div id="station-record-list"></div>
                 <button id="more-days" hidden>显示更早的足迹</button>
@@ -119,10 +120,17 @@
             </form>
             <div id="search-results" aria-live="polite"></div>
                 <button id="plan-toggle" aria-expanded="false" aria-controls="plan-panel">路线规划</button>
+                <button id="bulk-toggle" aria-expanded="false" aria-controls="plan-panel">批量打卡</button>
                 <button id="lines-toggle" aria-expanded="false" aria-controls="lines-panel">线路</button>
             </div>
             <section id="plan-panel" class="panel planner drawer" hidden>
-                <div class="spread"><h3>路线规划</h3><button id="plan-close">收起</button></div>
+                <div class="spread"><h3 id="plan-heading">路线规划</h3><button id="plan-close">收起</button></div>
+                <div id="bulk-options" hidden>
+                    <select id="bulk-mode" aria-label="批量打卡方式">
+                        <option value="route">按路线</option><option value="line">整条线路</option><option value="manual">手动多选</option>
+                    </select>
+                    <select id="bulk-line" aria-label="批量打卡线路" hidden></select>
+                </div>
                 <form id="journey" class="map-toolbar">
                     <input id="origin" list="stops" aria-label="起点" placeholder="起点站" required autocomplete="off">
                     <button type="button" id="swap" aria-label="交换起点和终点">交换</button>
@@ -135,10 +143,12 @@
                 </form>
                 <div id="itinerary" aria-live="polite"></div>
                 <details id="batch" hidden>
-                    <summary>沿途批量打卡</summary>
+                    <summary id="batch-title">沿途批量打卡</summary>
                     <label>打卡日期 <input id="batch-date" type="date" required></label>
-                    <p>含起点和终点，可取消勾选未到访的车站。已打卡站点保留原记录。</p>
-                    <label><input id="batch-all" type="checkbox"> 全选未打卡站点</label>
+                    <p id="batch-hint">含起点和终点，可取消勾选未到访的车站。已打卡站点保留原记录。</p>
+                    <input type="search" id="bulk-search" placeholder="搜索站名，保留已选站点" aria-label="筛选待选站点" hidden>
+                    <label id="batch-all-row"><input id="batch-all" type="checkbox"> 全选未打卡站点</label>
+                    <div id="bulk-selected" hidden></div>
                     <div id="batch-list"></div>
                     <button type="button" id="batch-confirm">确认打卡</button>
                     <span id="batch-status" role="status"></span>
@@ -147,6 +157,9 @@
             </section>
             <section id="lines-panel" class="panel drawer" hidden>
                 <div class="spread"><h3>线路与图例</h3><button id="lines-close">收起</button></div>
+                <label class="filter-row">站点筛选
+                    <select id="station-filter"><option value="all">全部站点</option><option value="visited">已打卡</option><option value="unvisited">未打卡</option><option value="favorite">仅收藏</option></select>
+                </label>
             <div class="line-selector">
                 <label for="display-mode">显示模式：</label>
                 <select id="display-mode">
@@ -166,11 +179,14 @@
                 <span><i class="map-key-dot transfer" aria-hidden="true"></i>换乘站</span>
                 <span><i class="map-key-dot stamped" aria-hidden="true"></i>已打卡</span>
             </div>
+                <p class="hint">点选线路高亮，再点一次恢复。右键或长按站点可打开快捷菜单。</p>
             <ul id="map-line-legend" class="map-line-legend" aria-label="线路颜色图例"></ul>
-                <p class="hint">点击站点打卡，单指拖动、双指缩放。</p>
             </section>
             <div class="map-caption">
                 <h2 id="current-line-title">全部线路</h2>
+                <button class="star" id="filter-clear" hidden></button>
+                <button class="star" id="highlight-clear" hidden></button>
+                <button class="star" id="map-undo" hidden></button>
                 <button id="favorite-map" class="star" hidden></button>
                 <span id="progress-heading" class="sr"></span>
                 <span>已打卡 <b id="visited-count">0</b> / <b id="total-count">0</b> 站 · <b id="completion-rate">0%</b></span>
@@ -192,6 +208,14 @@
             </div>
             <div id="station-list" class="station-list" hidden></div>
         </section>
+            <dialog id="station-actions" aria-labelledby="action-title">
+                <div class="spread"><h3 id="action-title"></h3><button id="action-close" aria-label="关闭快捷菜单">×</button></div>
+                <p id="action-lines"></p>
+                <button id="action-visit">打卡</button>
+                <button id="action-star">收藏</button>
+                <button id="action-start">设为起点</button>
+                <button id="action-end">设为终点</button>
+            </dialog>
             <dialog id="station-record-dialog">
                 <h3 id="record-station-name">站点记录</h3>
                 <button id="favorite-record" type="button" class="star">☆ 收藏站点</button>
