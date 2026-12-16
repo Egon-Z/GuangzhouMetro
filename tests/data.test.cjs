@@ -5,6 +5,18 @@ const lines = data['./data/lines.json'];
 const stations = data['./data/stations.json'];
 const layouts = data['./data/layouts.json'];
 
+test('换乘站的每条所属线路在全网和单线布局中都经过站心', () => {
+    for (const station of stations.filter(s => s.lineIds.length > 1)) {
+        for (const id of station.lineIds) {
+            for (const layout of [layouts.all, layouts[id]]) {
+                const { x, y } = layout.stations[station.id];
+                const paths = layout.pathsByLine?.[id] ?? layout.paths;
+                assert.ok(paths.flat().some(p => p.x === x && p.y === y), station.name + ' ' + id);
+            }
+        }
+    }
+});
+
 test('全网包含19条线路；站点ID与名称不重复', () => {
     assert.equal(lines.length, 19);
     assert.equal(new Set(lines.map(l => l.id)).size, lines.length);

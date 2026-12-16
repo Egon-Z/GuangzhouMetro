@@ -399,7 +399,7 @@ function renderMetroMap(stations, layout, line, append = false, drawnStations = 
     const radius = 12;
 
     let pathData = layout.pathPoints?.length > 1
-        ? roundedRoute(layout.pathPoints)
+        ? roundedRoute(layout.pathPoints, stations.flatMap((s, i) => s.lineIds.length > 1 ? [positions[i]] : []))
         : "";
 
     if (points.length >= 2 && !layout.pathPoints) {
@@ -1129,11 +1129,16 @@ function getMapZoomLimits() {
 }
 
 // 仅平滑折线内点，短线段和已有弧线保持原有走向。
-function roundedRoute(points) {
+function roundedRoute(points, transfers) {
     const last = points.at(-1);
     const parts = [`M ${points[0].x} ${points[0].y}`];
     for (let i = 1; i < points.length - 1; i++) {
         const p = points[i], a = points[i - 1], b = points[i + 1];
+        // 换乘点必须经过站心，不能被圆角切掉。
+        if (transfers.some(t => t.x === p.x && t.y === p.y)) {
+            parts.push(`L ${p.x} ${p.y}`);
+            continue;
+        }
         const before = Math.hypot(a.x - p.x, a.y - p.y);
         const after = Math.hypot(b.x - p.x, b.y - p.y);
         const cut = Math.min(20, before / 2, after / 2);
