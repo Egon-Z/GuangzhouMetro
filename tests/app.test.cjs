@@ -280,7 +280,7 @@ test('备份导出包含已保存日期、备注和站点，可再次导入', as
     assert.equal(payload.format, 'guangzhou-metro-backup');
     assert.deepEqual(payload.visited, [id]);
     assert.equal(payload.records[id].note, '测试备份');
-    assert.ok(app.links[0].clicked && app.links[0].download.endsWith('.json'));
+    assert.ok(app.links.some(link => link.clicked && link.download?.endsWith('.json')));
     const restored = await createApp(); await restored.importBackup(payload);
     assert.deepEqual(saved(restored), [id]); assert.deepEqual(record(restored), payload.records);
 });
@@ -434,12 +434,27 @@ test('零垂直滚轮量不触发缩放，恢复全图后滚轮和按钮仍可�
     assert.ok(Math.abs(svg.getBoundingClientRect().width - initial * 1.25 * 1.25) < 1e-8);
 });
 
+test('首页只展示最近三站，单线地图不改变首页全网统计', async () => {
+    const app = await createApp();
+    for (const name of ['西塱','坑口','花地湾','芳村']) {
+        await app.group(app.station(name).id).click();
+        await app.get('close-record').click();
+    }
+    await app.single('line_2');
+    assert.equal(Number(app.get('home-visited').textContent), 4);
+    assert.equal(Number(app.get('visited-count').textContent), 0);
+    assert.equal(app.get('recent').children.length, 3);
+    await app.get('recent').children[0].click();
+    assert.ok(app.get('station-record-dialog').open);
+});
+
 test('桌面切换窄屏和横竖屏后，全图自动适配宽高', async () => {
     const app = await createApp(), svg = app.get('metro-map');
     for (const [width, height] of [[400, 800], [800, 400], [900, 960]]) {
+        svg.parentElement.clientHeight = height - 160;
         app.resizeViewport(width, height);
         const rect = svg.getBoundingClientRect();
-        const availableHeight = Math.max(240, Math.min(600, height * 0.65) - 24);
+        const availableHeight = svg.parentElement.clientHeight - 24;
         assert.ok(rect.width <= width - 24 + 0.001);
         assert.ok(rect.height <= availableHeight + 0.001);
         assert.equal(svg.parentElement.scrollLeft, 0);

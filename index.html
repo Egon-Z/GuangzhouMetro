@@ -17,13 +17,17 @@
                 <circle cx="16" cy="25" r="1.5" fill="white"/><circle cx="26" cy="25" r="1.5" fill="white"/>
             </svg>
             <h1>广州地铁打卡地图</h1>
-            <a href="#current-line-title">查看地图</a>
-            <button id="theme" type="button">深色模式</button>
         </div>
+        <nav aria-label="主导航">
+            <a id="nav-home" href="#home"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10L12 3L21 10V21H15V14H9V21H3Z"/></svg>首页</a>
+            <a id="nav-map" href="#map"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5L9 3L15 5L21 3V19L15 21L9 19L3 21ZM9 3V19M15 5V21"/></svg>地图</a>
+            <a id="nav-stats" href="#stats"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V11H8V20ZM10 20V4H14V20ZM16 20V8H20V20Z"/></svg>统计</a>
+            <a id="nav-me" href="#me"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 7A4 4 0 1 1 8 7A4 4 0 1 1 16 7M4 21V19A8 6 0 0 1 20 19V21Z"/></svg>我的</a>
+        </nav>
     </header>
-
     <main>
-        <section class="summary">
+        <section id="view-home" class="view">
+            <h2>我的广州足迹</h2>
             <div class="pass">
                 <svg viewBox="0 0 390 160" aria-hidden="true">
                     <g fill="none" stroke-width="7">
@@ -37,13 +41,26 @@
                         <circle cx="120" cy="28" r="5"/><circle cx="195" cy="80" r="5"/><circle cx="330" cy="82" r="5"/>
                     </g>
                 </svg>
-                <h2 id="progress-heading">全网打卡进度</h2>
+                <h3 id="home-heading">全网打卡进度</h3>
                 <div class="metrics">
-                    <div>已打卡<strong id="visited-count">0</strong></div>
-                    <div>总站数<strong id="total-count">0</strong></div>
-                    <div>完成率<strong id="completion-rate">0%</strong></div>
+                    <div>已打卡<strong id="home-visited">0</strong></div>
+                    <div>总站数<strong id="home-total">0</strong></div>
+                    <div>完成率<strong id="home-rate">0%</strong></div>
                 </div>
+                <div class="meter"><div id="home-fill"></div></div>
             </div>
+            <div class="shortcuts">
+                <a href="#map"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5L9 3L15 5L21 3V19L15 21L9 19L3 21ZM9 3V19M15 5V21"/></svg>地图打卡</a>
+                <a href="#plan"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5H17A3.5 3.5 0 0 1 17 12H7A3.5 3.5 0 0 0 7 19H17M3 5A2 2 0 1 0 7 5A2 2 0 1 0 3 5M17 19A2 2 0 1 0 21 19A2 2 0 1 0 17 19"/></svg>路线规划</a>
+                <a href="#calendar"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5H21V21H3ZM7 3V7M17 3V7M3 10H21M8 15H10M14 15H16"/></svg>打卡日历</a>
+            </div>
+            <section class="panel">
+                <div class="spread"><h3>最近打卡</h3><a href="#records">全部记录</a></div>
+                <div id="recent"></div>
+            </section>
+        </section>
+        <section id="view-stats" class="view" hidden>
+            <h2>打卡统计</h2>
             <div class="dashboard">
             <section class="panel">
             <div class="spread"><h3>各线路打卡进度</h3>
@@ -53,7 +70,7 @@
                 <button id="toggle-line-statistics" type="button" aria-expanded="false" aria-controls="line-statistics">展开全部线路</button>
             </div>
             </section>
-            <section class="panel">
+            <section class="panel" id="calendar-panel">
                 <div class="spread"><h3>打卡日历</h3><button id="today" type="button">回到本月</button></div>
                 <div class="spread month"><button id="prev-month" aria-label="上个月">‹</button>
                 <strong id="month-title" aria-live="polite"></strong><button id="next-month" aria-label="下个月">›</button></div>
@@ -63,20 +80,39 @@
                 <details><summary>每月新增站点</summary><div id="months"></div></details>
             </section>
             </div>
+        </section>
+        <section id="view-me" class="view" hidden>
+            <h2>我的</h2>
+            <section class="panel">
+                <div class="spread"><h3>外观</h3><button id="theme" type="button">深色模式</button></div>
+            </section>
+            <section class="panel">
+                <h3>数据备份</h3>
             <div class="map-toolbar backup">
                 <button id="export-records" type="button">导出打卡备份</button>
                 <button id="import-records" type="button">导入备份</button>
                 <input id="backup-file" type="file" accept="application/json,.json" hidden>
             </div>
             <p id="backup-status" role="status">记录保存在此浏览器中，建议定期导出备份。</p>
+            </section>
+            <section class="panel" id="history-panel">
+                <h3>我的打卡记录</h3>
+                <div id="station-record-list"></div>
+            </section>
         </section>
-
-        <section>
-            <!-- 当前线路标题：随线路选择自动更新 -->
-            <h2 id="current-line-title">全部线路</h2>
-            <p class="hint">点击站点打卡，单指拖动、双指缩放。双圈表示换乘站。</p>
-            <section class="panel planner">
-                <h3>路线规划</h3>
+        <section id="view-map" class="view map-away" aria-label="地铁地图">
+            <div class="map-head">
+            <form id="station-search" class="map-toolbar" role="search">
+                <label class="sr" for="search-query">搜索站点</label>
+                <input id="search-query" type="search" placeholder="搜索站点" autocomplete="off">
+                <button type="submit">搜索</button>
+            </form>
+            <div id="search-results" aria-live="polite"></div>
+                <button id="plan-toggle" aria-expanded="false" aria-controls="plan-panel">路线规划</button>
+                <button id="lines-toggle" aria-expanded="false" aria-controls="lines-panel">线路</button>
+            </div>
+            <section id="plan-panel" class="panel planner drawer" hidden>
+                <div class="spread"><h3>路线规划</h3><button id="plan-close">收起</button></div>
                 <form id="journey" class="map-toolbar">
                     <input id="origin" list="stops" aria-label="起点" placeholder="起点站" required autocomplete="off">
                     <button type="button" id="swap" aria-label="交换起点和终点">交换</button>
@@ -90,9 +126,8 @@
                 <div id="itinerary" aria-live="polite"></div>
                 <small>按已收录线路估算，支线切换按一次换乘计算。实际停站和班次请以车站公告为准。</small>
             </section>
-
-
-
+            <section id="lines-panel" class="panel drawer" hidden>
+                <div class="spread"><h3>线路与图例</h3><button id="lines-close">收起</button></div>
             <div class="line-selector">
                 <label for="display-mode">显示模式：</label>
                 <select id="display-mode">
@@ -105,25 +140,6 @@
                     <option value="line_1">1号线</option>
                 </select>
             </div>
-
-
-            <form id="station-search" class="map-toolbar" role="search">
-                <label for="search-query">搜索站点</label>
-                <input id="search-query" type="search" placeholder="输入站名，如体育西路" autocomplete="off">
-                <button type="submit">搜索</button>
-            </form>
-            <div id="search-results" aria-live="polite"></div>
-            <div id="map-stage">
-            <div class="map-toolbar zoom-tools" aria-label="地图缩放">
-                <button id="map-zoom-in" type="button" aria-describedby="map-zoom-status" disabled>放大 ＋</button>
-                <button id="map-zoom-out" type="button" aria-describedby="map-zoom-status" disabled>缩小 −</button>
-                <button id="map-fit" type="button">恢复全图</button>
-                <button id="map-readable" type="button">清晰站名</button>
-                <span id="map-zoom-level" title="以完整全图为 100%">缩放 100%</span>
-                <button id="fullscreen" type="button" aria-pressed="false">全屏</button>
-                <button id="clear-route" type="button" hidden>退出路线</button>
-            </div>
-            <p id="map-zoom-status" class="hint" role="status">地图加载中……</p>
             <div class="map-key" aria-label="站点符号说明">
                 <button id="route-progress" type="button" aria-pressed="true">打卡足迹</button>
                 <span id="route-summary" aria-live="polite"></span>
@@ -131,24 +147,31 @@
                 <span><i class="map-key-dot transfer" aria-hidden="true"></i>换乘站</span>
                 <span><i class="map-key-dot stamped" aria-hidden="true"></i>已打卡</span>
             </div>
+            <ul id="map-line-legend" class="map-line-legend" aria-label="线路颜色图例"></ul>
+                <p class="hint">点击站点打卡，单指拖动、双指缩放。</p>
+            </section>
+            <div class="map-caption">
+                <h2 id="current-line-title">全部线路</h2>
+                <span id="progress-heading" class="sr"></span>
+                <span>已打卡 <b id="visited-count">0</b> / <b id="total-count">0</b> 站 · <b id="completion-rate">0%</b></span>
+            </div>
+            <div id="map-stage">
+            <div class="map-toolbar zoom-tools" aria-label="地图缩放">
+                <button id="map-zoom-in" aria-label="放大 ＋" type="button" aria-describedby="map-zoom-status" disabled>＋</button>
+                <button id="map-zoom-out" aria-label="缩小 −" type="button" aria-describedby="map-zoom-status" disabled>−</button>
+                <button id="map-fit" type="button">恢复全图</button>
+                <button id="map-readable" type="button">清晰站名</button>
+                <span id="map-zoom-level" title="以完整全图为 100%">缩放 100%</span>
+                <button id="fullscreen" type="button" aria-pressed="false">全屏</button>
+                <button id="clear-route" type="button" hidden>退出路线</button>
+            </div>
+            <p id="map-zoom-status" class="sr" role="status">地图加载中……</p>
             <div class="map-container">
                 <svg id="metro-map"></svg>
             </div>
             </div>
-            <ul id="map-line-legend" class="map-line-legend" aria-label="线路颜色图例"></ul>
-            
-            <!-- 可折叠的打卡记录 -->
-            <details class="record-section">
-                <summary>
-                    <span>我的打卡记录</span>
-                    <span class="record-hint">点击展开 / 收起</span>
-                </summary>
-
-                <div id="station-record-list"></div>
-            </details>
-
             <div id="station-list" class="station-list" hidden></div>
-            <!-- 站点打卡记录编辑窗口 -->
+        </section>
             <dialog id="station-record-dialog">
                 <h3 id="record-station-name">站点记录</h3>
 
@@ -164,10 +187,7 @@
                     <button type="button" id="close-record">关闭</button>
                 </div>
             </dialog>
-        </section>
     </main>
-
     <script src="app.js"></script>
 </body>
-
 </html>

@@ -213,6 +213,12 @@ function renderCalendar() {
 }
 
 function updateStatistics(total) {
+    const done = allStations.filter(s => visitedStations.has(s.id)).length;
+    const percent = allStations.length ? Math.round(done * 1000 / allStations.length) / 10 : 0;
+    dashboard("home-visited").textContent = done;
+    dashboard("home-total").textContent = allStations.length;
+    dashboard("home-rate").textContent = percent + "%";
+    dashboard("home-fill").style.width = percent + "%";
     refreshSections();
     renderCalendar();
     dashboard("progress-heading").textContent = displayMode === "all" ? "全网打卡进度" : currentLineTitle.textContent + "打卡进度";
@@ -857,7 +863,7 @@ function frameJourney() {
     const xs = journeyPoints.map(p => p.x), ys = journeyPoints.map(p => p.y);
     const left = Math.min(...xs), top = Math.min(...ys);
     const width = Math.max(...xs) - left, height = Math.max(...ys) - top;
-    const availableHeight = expandedMap ? box.clientHeight : Math.min(620, globalThis.innerHeight * .62);
+    const availableHeight = box.clientHeight;
     const scale = Math.min(1, (box.clientWidth - 96) / Math.max(1, width),
         (availableHeight - 96) / Math.max(1, height));
     resizeMap(view.width * scale);
@@ -1156,10 +1162,19 @@ function endMapDrag(event) {
 // 显示所有站点的历史打卡记录
 function renderStationRecords() {
     stationRecordList.replaceChildren();
+    const recent = dashboard("recent");
+    recent.replaceChildren();
+    recent.textContent = "";
 
-    const recordIds = Object.keys(stationRecords);
+    const recordIds = Object.keys(stationRecords).filter(id => visitedStations.has(id) && allStations.some(s => s.id === id));
 
     if (recordIds.length === 0) {
+        const link = document.createElement("a");
+        link.href = "#map";
+        link.textContent = "去地图打卡";
+        const prompt = document.createElement("p");
+        prompt.textContent = "还没有记录，选一站开启你的广州之旅。";
+        recent.append(prompt, link);
         const empty = document.createElement("p");
         empty.className = "station-record-empty";
         empty.textContent = "还没有打卡记录，快去地图上打卡吧！";
@@ -1168,7 +1183,7 @@ function renderStationRecords() {
     }
 
     // 按日期从新到旧排列
-    recordIds.sort((a, b) => {
+    recordIds.reverse().sort((a, b) => {
         return (stationRecords[b].date || "")
             .localeCompare(stationRecords[a].date || "");
     });
@@ -1180,8 +1195,17 @@ function renderStationRecords() {
         if (!station || !visitedStations.has(id)) return;
 
         const record = stationRecords[id];
+        if (recent.children.length < 3) {
+            const row = document.createElement("button");
+            const date = document.createElement("span");
+            date.textContent = record.date || "未填写";
+            row.textContent = station.name;
+            row.appendChild(date);
+            row.addEventListener("click", () => openStationRecord(station, null, null));
+            recent.appendChild(row);
+        }
 
-        const item = document.createElement("div");
+        const item = document.createElement("button");
         item.className = "station-record-item";
 
         const name = document.createElement("div");
@@ -1308,8 +1332,7 @@ function renderSelectedLine(stationMap) {
         metroMap.setAttribute("viewBox", layout.viewBox);
     }
     placeStationLabels();
-    lastFitMapWidth = getFitMapWidth();
-    updateZoomStatus();
+    fitMap();
     updateStatistics(currentStations.length);
 }
 // 绘制全部线路
@@ -1354,6 +1377,49 @@ function renderAllLines(stationMap) {
     fitMap();
     updateStatistics(currentStations.length);
 }
+let currentView = "home";
+function openDrawer(name) {
+    for (const key of ["plan", "lines"]) {
+        dashboard(key + "-panel").hidden = name !== key;
+        dashboard(key + "-toggle").setAttribute("aria-expanded", String(name === key));
+    }
+    dashboard("search-results").hidden = true;
+}
+for (const key of ["plan", "lines"]) {
+    dashboard(key + "-toggle").addEventListener("click", () =>
+        openDrawer(dashboard(key + "-panel").hidden ? key : null));
+    dashboard(key + "-close").addEventListener("click", () => openDrawer(null));
+}
+dashboard("search-query").addEventListener("focus", () => openDrawer(null));
+dashboard("map-stage").addEventListener("pointerdown", () => openDrawer(null));
+displayModeSelect.addEventListener("change", () => {
+    if (displayModeSelect.value === "all" && !dashboard("lines-panel").hidden) openDrawer(null);
+});
+lineSelect.addEventListener("change", () => openDrawer(null));
+
+function switchView() {
+    const hash = globalThis.location?.hash.slice(1);
+    const pages = ["home","map","stats","me"];
+    const aliases = new Map([["current-line-title","map"],["plan","map"],["calendar","stats"],["records","me"]]);
+    currentView = pages.includes(hash) ? hash : aliases.get(hash) || "home";
+    if (expandedMap) toggleMapStage();
+    for (const key of pages) {
+        const active = key === currentView;
+        dashboard("nav-" + key).setAttribute("aria-current", active ? "page" : "false");
+        const view = dashboard("view-" + key);
+        // 保留地图的测量尺寸和滚动位置，避免切换页面后丢失缩放。
+        if (key === "map") view.classList.toggle("map-away", !active);
+        else view.hidden = !active;
+    }
+    dashboard("page").classList.toggle("viewing-map", currentView === "map");
+    if (currentView === "map" && mapLayer && lastFitMapWidth !== getFitMapWidth()) resizeMapViewport();
+    openDrawer(hash === "plan" ? "plan" : null);
+    globalThis.scrollTo?.(0,0);
+    if (hash === "calendar" || hash === "records")
+        dashboard(hash === "calendar" ? "calendar-panel" : "history-panel").scrollIntoView({block:"start"});
+}
+globalThis.addEventListener?.("hashchange", switchView);
+switchView();
 initializeApp();
 metroMap.addEventListener("wheel", handleMapWheel, { passive: false });
 metroMap.addEventListener("pointerdown", startMapDrag);
@@ -1413,6 +1479,7 @@ closeRecordButton.addEventListener("click", () => {
 });
 
 function focusStation(id) {
+    openDrawer(null);
     if (journeyEdges) clearJourney();
     const station = allStations.find(item => item.id === id);
     if (!station) return;
@@ -1478,8 +1545,7 @@ function getFitMapWidth() {
     const container = metroMap.parentElement;
     const box = metroMap.viewBox.baseVal;
     const availableWidth = Math.max(1, container.clientWidth - 24);
-    const availableHeight = expandedMap ? Math.max(1, container.clientHeight - 24)
-        : Math.max(240, Math.min(600, (globalThis.innerHeight || 960) * 0.65) - 24);
+    const availableHeight = Math.max(1, container.clientHeight - 24);
     return Math.min(availableWidth, availableHeight * box.width / box.height);
 }
 
@@ -1621,6 +1687,8 @@ function updateZoomStatus() {
 }
 
 document.addEventListener("keydown", event => {
+    if (currentView !== "map" && globalThis.location) return;
+    if (event.key === "Escape" && !recordDialog.open) openDrawer(null);
     const target = event.target;
     const tag = target?.tagName?.toLowerCase();
     if (!mapLayer || event.defaultPrevented || event.isComposing ||
@@ -1644,17 +1712,20 @@ function fitMap() {
 }
 
 // 适配窗口和手机横竖屏变化；已放大时保留相对于全图的比例。
-globalThis.addEventListener?.("resize", () => {
+function resizeMapViewport() {
     if (!mapLayer || !lastFitMapWidth) return;
     const relativeZoom = metroMap.getBoundingClientRect().width / lastFitMapWidth;
     if (Math.abs(relativeZoom - 1) < 0.001) fitMap();
     else resizeMap(getFitMapWidth() * relativeZoom);
-});
+}
+globalThis.addEventListener?.("resize", resizeMapViewport);
 
 document.getElementById("station-search").addEventListener("submit", event => {
     event.preventDefault();
     const query = document.getElementById("search-query").value.trim();
     const results = document.getElementById("search-results");
+    openDrawer(null);
+    results.hidden = false;
     results.replaceChildren();
     if (!query) { results.textContent = "请输入站名。"; return; }
     const matches = allStations.filter(station => station.name.includes(query));
