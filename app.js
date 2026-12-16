@@ -698,15 +698,21 @@ function renderMetroMap(stations, layout, line, append = false, drawnStations = 
         }));
         group.appendChild(label);
 
+        group.addEventListener("pointerenter", event => {
+            if (event.pointerType === "mouse" && !event.buttons && !isDraggingMap)
+                showStationTip(station, event);
+        });
+        group.addEventListener("pointerleave", hideStationTip);
+        group.addEventListener("pointercancel", cancelStationTap);
         group.addEventListener("contextmenu", event => {
             event.preventDefault();
             if (fingers.size > 1) return;
             showStationActions(station);
         });
         group.addEventListener("click", event => {
-            if (actionDialog.open) return;
+            if (actionDialog.open || recordDialog.open) return;
             if (event.detail && Date.now() < suppressTapUntil) return;
-            toggleStation(station, marker, group);
+            handleStationTap(event, station, marker, group);
         });
 
         group.addEventListener("keydown", event => {
@@ -894,6 +900,7 @@ dashboard("filter-clear").addEventListener("click", () => {
     refreshMapOptions();
 });
 function showStationActions(station) {
+    cancelStationTap();
     if (actionDialog.open) return;
     actionStation = station;
     suppressTapUntil = Date.now() + 600;
@@ -1464,13 +1471,84 @@ let expandedMap = false;
 const stage = dashboard("map-stage");
 const fullscreen = dashboard("fullscreen");
 
+const stationTip = dashboard("station-tip");
+function hideStationTip() {
+    stationTip.hidden = true;
+}
+function showStationTip(station, event) {
+    if (recordDialog.open || actionDialog.open || pendingStationTap) return;
+    dashboard("tip-name").textContent = station.name;
+    const lines = dashboard("tip-lines");
+    lines.replaceChildren();
+    for (const line of allLines) {
+        if (!station.lineIds.includes(line.id)) continue;
+        const badge = document.createElement("span");
+        badge.style.setProperty("--line", line.color);
+        badge.textContent = line.name;
+        lines.appendChild(badge);
+    }
+    const status = [visitedStations.has(station.id) ? "已打卡" : "未打卡"];
+    if (stationRecords[station.id]?.date) status.push(stationRecords[station.id].date);
+    if (favorites.has(station.id)) status.push("★ 已收藏");
+    if (station.status === "temporarily_closed") status.push("暂时停用");
+    dashboard("tip-state").textContent = status.join(" · ");
+    stationTip.hidden = false;
+    const bounds = stage.getBoundingClientRect();
+    const card = stationTip.getBoundingClientRect();
+    const place = (pos, size, limit) => {
+        const start = pos + size + 22 <= limit ? pos + 14 : pos - size - 14;
+        return Math.max(8, Math.min(start, limit - size - 8)) + "px";
+    };
+    stationTip.style.left = place(event.clientX - bounds.left, card.width, bounds.width);
+    stationTip.style.top = place(event.clientY - bounds.top, card.height, bounds.height);
+}
+
+// 只延迟真实指针的单击。键盘和辅助技术触发的点击仍即时响应。
+const DOUBLE_TAP_MS = 330;
+let pendingStationTap = null;
+let lastMapTap = null;
+function cancelStationTap() {
+    pendingStationTap = null;
+    lastMapTap = null;
+    hideStationTip();
+}
+function handleStationTap(event, station, marker, group) {
+    const previous = pendingStationTap;
+    cancelStationTap();
+    if (!event.detail) return toggleStation(station, marker, group);
+    if (previous?.group === group && (previous.secondPress || Date.now() - previous.time <= DOUBLE_TAP_MS)) {
+        focusStation(station.id, true);
+        return;
+    }
+    const tap = {group, time:Date.now()};
+    pendingStationTap = tap;
+    setTimeout(() => {
+        if (pendingStationTap !== tap || tap.secondPress) return;
+        pendingStationTap = null;
+        if (!recordDialog.open && !actionDialog.open) toggleStation(station, marker, group);
+    }, DOUBLE_TAP_MS);
+}
+
+function handleMapTap(event) {
+    if (!event.detail || event.target?.closest?.(".station-group") || Date.now() < suppressTapUntil) return;
+    const now = Date.now();
+    const x = event.clientX, y = event.clientY;
+    if (lastMapTap && now - lastMapTap.time <= DOUBLE_TAP_MS &&
+        Math.hypot(x - lastMapTap.x, y - lastMapTap.y) < 20) {
+        lastMapTap = null;
+        zoomMap(2, {x,y});
+    } else lastMapTap = {time:now, x, y};
+}
+
+
 function toggleMapStage() {
     if (!mapLayer) return;
     const relative = metroMap.getBoundingClientRect().width / getFitMapWidth();
     expandedMap = !expandedMap;
     stage.classList.toggle("expanded", expandedMap);
     dashboard("page").classList.toggle("map-open", expandedMap);
-    fullscreen.textContent = expandedMap ? "退出全屏" : "全屏";
+    fullscreen.title = expandedMap ? "退出全屏" : "全屏";
+    fullscreen.setAttribute("aria-label", fullscreen.title);
     fullscreen.setAttribute("aria-pressed", String(expandedMap));
     if (journeyEdges) frameJourney();
     else if (relative < 1.01) fitMap();
@@ -1504,6 +1582,15 @@ function moveFinger(event) {
 }
 
 function startMapDrag(event) {
+    hideStationTip();
+    const targetStation = event.target?.closest?.(".station-group");
+    if (pendingStationTap) {
+        if (pendingStationTap.group === targetStation && !fingers.size && event.button === 0 &&
+            Date.now() - pendingStationTap.time <= DOUBLE_TAP_MS) {
+            pendingStationTap.secondPress = true;
+        } else cancelStationTap();
+    }
+    if (targetStation || fingers.size) lastMapTap = null;
     const track = event.target?.getAttribute?.("data-track");
     const blank = event.target === metroMap || event.target === metroMap.parentElement;
     const canTap = (track || (blank && highlighted.size)) && !fingers.size &&
@@ -1545,9 +1632,17 @@ function startMapDrag(event) {
 
 // 拖动地图
 function moveMap(event) {
+    if (event.pointerType === "touch" && fingers.has(event.pointerId)) {
+        const finger = fingers.get(event.pointerId);
+        if (finger.moved || Math.hypot(event.clientX-finger.x,event.clientY-finger.y) >= 5) cancelStationTap();
+    }
     if (pressedTrack && Math.hypot(event.clientX-pressedTrack.x,event.clientY-pressedTrack.y) > 5) pressedTrack = null;
     if (event.pointerType === "touch") return moveFinger(event);
     if (!isDraggingMap) return;
+    if (Math.hypot(event.clientX - dragStartX, event.clientY - dragStartY) > 5) {
+        lastMapTap = null;
+        suppressTapUntil = Date.now() + 120;
+    }
 
     const rect = metroMap.getBoundingClientRect();
     const viewBox = metroMap.viewBox.baseVal;
@@ -1669,6 +1764,7 @@ dashboard("more-days").addEventListener("click", () => {
     renderStationRecords();
 });
 function openStationRecord(station, marker, group) {
+    cancelStationTap();
     editingStation = { station, marker, group };
     updateStars();
 
@@ -1940,6 +2036,7 @@ displayModeSelect.addEventListener("change", () => {
 lineSelect.addEventListener("change", () => openDrawer(null));
 
 function switchView() {
+    cancelStationTap();
     const hash = globalThis.location?.hash.slice(1);
     const pages = ["home","map","stats","me"];
     const aliases = new Map([["current-line-title","map"],["plan","map"],["calendar","stats"],["records","me"]]);
@@ -1966,6 +2063,19 @@ initializeApp();
 metroMap.addEventListener("wheel", handleMapWheel, { passive: false });
 // 居中时，画布上下的留白属于外层容器。只转交直接落在留白处的事件。
 const mapBox = metroMap.parentElement;
+mapBox.addEventListener("click", handleMapTap);
+mapBox.addEventListener("scroll", hideStationTip);
+document.addEventListener("pointerdown", event => {
+    if (!event.target?.closest?.(".map-container")) cancelStationTap();
+});
+globalThis.addEventListener?.("blur", cancelStationTap);
+document.addEventListener("pointerup", () => {
+    // 第二次按下后若拖出站点，浏览器不会在该站点派发 click。
+    const tap = pendingStationTap;
+    if (tap?.secondPress) setTimeout(() => {
+        if (pendingStationTap === tap) cancelStationTap();
+    }, DOUBLE_TAP_MS);
+});
 for (const [type, handler] of [
     ["pointerdown", startMapDrag], ["pointermove", moveMap], ["pointerup", endMapDrag],
     ["pointercancel", endMapDrag], ["lostpointercapture", endMapDrag]
@@ -2022,9 +2132,10 @@ closeRecordButton.addEventListener("click", () => {
     editingStation = null;
 });
 
-function focusStation(id) {
+function focusStation(id, keepContext = false) {
+    cancelStationTap();
     openDrawer(null);
-    if (journeyEdges) clearJourney();
+    if (journeyEdges && !keepContext) clearJourney();
     const station = allStations.find(item => item.id === id);
     if (!station) return;
     if (!currentStations.some(item => item.id === id)) {
@@ -2039,21 +2150,26 @@ function focusStation(id) {
     mapTranslateX = 0;
     mapTranslateY = 0;
     updateMapTransform();
-    resizeMap(metroMap.viewBox.baseVal.width);
+    const readableWidth = metroMap.viewBox.baseVal.width;
+    resizeMap(keepContext ? Math.max(readableWidth, metroMap.getBoundingClientRect().width) : readableWidth);
     mapLayer.querySelectorAll(".search-highlight").forEach(item => item.classList.remove("search-highlight"));
     const group = [...mapLayer.querySelectorAll(".station-group")]
         .find(item => item.getAttribute("data-station-id") === id);
     focusedStation = station;
-    highlighted.clear();
-    dashboard("station-filter").value = "all";
+    if (!keepContext) {
+        highlighted.clear();
+        dashboard("station-filter").value = "all";
+    }
     refreshMapOptions();
     updateStars();
     group?.classList.add("search-highlight");
-    group?.scrollIntoView({ behavior: "smooth", block: "center", inline: "center" });
+    const reduced = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    group?.scrollIntoView({ behavior: reduced ? "instant" : "smooth", block: "center", inline: "center" });
     group?.focus({ preventScroll: true });
 }
 
 function resizeMap(width, anchor) {
+    hideStationTip();
     const container = metroMap.parentElement;
     lastFitMapWidth = getFitMapWidth();
     const rect = metroMap.getBoundingClientRect();

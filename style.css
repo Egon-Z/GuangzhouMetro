@@ -590,17 +590,11 @@ main {
 #itinerary p { margin-bottom: 0; color: var(--muted); }
 .station-hit { pointer-events: none; }
 .map-open { overflow: hidden; }
-#map-stage .zoom-tools {
-    position: sticky; top: 0; z-index: 3; padding-block: 7px;
-    background: var(--paper); padding-inline: 8px; border-radius: 12px;
-}
-#map-stage #fullscreen { margin-left: auto; }
 #map-stage.expanded {
     position: fixed; inset: 0; z-index: 20; background: var(--paper);
     padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
     display: flex; flex-direction: column;
 }
-#map-stage.expanded .zoom-tools { margin: 0; }
 #map-stage.expanded .map-container { flex: 1; min-height: 0; max-height: none; border-radius: 0; }
 #map-stage.expanded #map-zoom-status,.expanded .map-key { display: none; }
 #map-stage.expanded #metro-map { position: relative; top: max(0px, (100% - var(--drawing-height)) / 2); }
@@ -611,10 +605,6 @@ main {
     #journey { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px; }
     #journey input { min-width: 0; width: 100%; }
     #swap { grid-column: 2; grid-row: 1/3; }
-    #map-stage .zoom-tools { gap: 5px; }
-    #map-stage .zoom-tools button { padding: 6px; min-height: 40px; font-size: 14px; }
-    #map-stage #map-zoom-level { font-size: 12px; }
-    #map-stage .map-container { max-height: 65dvh; }
     #page #station-record-dialog {
         position: fixed; inset: auto 0 0; margin: 0; width: 100%; max-width: none;
         max-height: 88dvh; border-radius: 22px 22px 0 0; overflow: auto;
@@ -796,15 +786,49 @@ main { width: auto; margin: 0; padding: var(--top) 0 0; }
 #map-stage:not(.expanded) { flex: 1; min-height: 0; position: relative; }
 #map-stage .map-container { height: 100%; max-height: none; border-radius: 0; box-shadow: none; }
 #map-stage #metro-map { position: relative; top: max(0px, (100% - var(--drawing-height)) / 2); }
-#map-stage:not(.expanded) .zoom-tools {
-    position: absolute; inset: auto 14px 16px auto; margin: 0;
-    flex-direction: column; padding: 6px; gap: 5px; border: 1px solid var(--edge);
-    box-shadow: 0 5px 18px #0a193215;
+#map-stage { container-type: size; --tool-gap: 18px; }
+#map-stage.expanded { --tool-gap: calc(18px + env(safe-area-inset-bottom)); }
+.zoom-tools, .map-status, #station-tip {
+    position: absolute; z-index: 3; margin: 0; background: var(--paper); color: var(--ink);
+    border: 1px solid var(--edge); border-radius: 15px; box-shadow: 0 4px 18px #0a19321f;
 }
-#map-stage:not(.expanded) .zoom-tools button { padding: 6px; margin: 0; width: 100%; min-height: 38px; font-size: 14px; }
-#map-stage:not(.expanded) :is(#map-zoom-in,#map-zoom-out) { font-size: 21px; }
-#map-stage:not(.expanded) #map-zoom-level { font-size: 12px; }
-#map-stage:not(.expanded) .map-container { width: calc(100% - 102px); }
+#map-stage .zoom-tools {
+    right: 18px; bottom: var(--tool-gap); padding: 4px;
+    flex-direction: column; flex-wrap: nowrap; gap: 2px;
+}
+#map-stage .zoom-tools button {
+    display: grid; place-items: center; width: 42px; height: 42px; min-height: 0;
+    padding: 0; border: none; border-radius: 11px; font-size: 18px; font-weight: 600;
+    background: transparent; color: var(--ink); touch-action: manipulation;
+}
+#map-stage .zoom-tools :is(#map-zoom-in,#map-zoom-out) { font-size: 23px; font-weight: 400; }
+#map-stage .zoom-tools button:disabled { opacity: .36; }
+#map-stage .zoom-tools button:enabled:hover { color: var(--accent); background: var(--tint); }
+#map-stage .zoom-tools #fullscreen { background: #b71737; color: white; }
+#map-stage .zoom-tools #fullscreen:hover { background: #97112d; }
+.zoom-tools svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#fullscreen[aria-pressed=false] path:last-child, #fullscreen[aria-pressed=true] path:first-child { display: none; }
+.map-status { left: 18px; bottom: var(--tool-gap); padding: 6px 11px; pointer-events: none; }
+#map-stage #map-zoom-level { font-size: 12px; color: var(--muted); }
+#clear-route { pointer-events: auto; cursor: pointer; font: inherit; color: var(--accent); border: 0; background: var(--tint); border-radius: 8px; padding: 7px 10px; margin-left: 8px; }
+@container (max-height: 290px) or (max-width: 520px) {
+    #map-stage .zoom-tools { flex-direction: row; right: 8px; bottom: 6px; }
+    .map-status { bottom: auto; top: 5px; left: 8px; padding: 3px 8px; }
+}
+#station-tip {
+    pointer-events: none; z-index: 4; width: max-content; max-width: min(255px, 90%);
+    padding: 13px 16px; font-size: 14px; line-height: 1.5;
+}
+#tip-name { font-size: 17px; }
+#tip-lines { display: flex; gap: 4px 12px; flex-wrap: wrap; margin: 6px 0; }
+#tip-lines span { display: inline-flex; gap: 5px; align-items: center; }
+#tip-lines span::before { content: ""; width: 9px; height: 9px; background: var(--line); border-radius: 50%; }
+#tip-state { color: var(--muted); font-size: 13px; }
+@media (prefers-reduced-motion: no-preference) {
+    #metro-map :is(.metro-line,.station-group,.progress-section) { transition: opacity 180ms ease-out; }
+    .highlight-track, #station-tip { animation: map-reveal 150ms ease-out; }
+    @keyframes map-reveal { from { opacity: 0; } to { opacity: 1; } }
+}
 @media(max-width: 600px), (max-width: 960px) and (pointer: coarse) {
     body { --top: 56px; --bottom: calc(64px + env(safe-area-inset-bottom)); }
     main { padding: 0; }
@@ -828,10 +852,6 @@ main { width: auto; margin: 0; padding: var(--top) 0 0; }
     #station-search { gap: 5px; }
     #station-search button,.map-head > button { padding: 0 9px; font-size: 14px; }
     .map-caption { padding: 4px 10px 10px; flex-wrap: wrap; }
-    #map-stage:not(.expanded) { display: flex; flex-direction: column-reverse; }
-    #map-stage:not(.expanded) .map-container { width: 100%; flex: 1; min-height: 0; }
-    #map-stage:not(.expanded) .zoom-tools { position: static; margin: 6px; flex-direction: row; justify-content: center; }
-    #map-stage:not(.expanded) .zoom-tools button { width: auto; flex: 1 0 auto; }
     .drawer,#search-results { top: 58px; inset-inline: 8px; width: auto; }
 }
 @media(max-width: 620px) {

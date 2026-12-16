@@ -179,7 +179,7 @@
                 <span><i class="map-key-dot transfer" aria-hidden="true"></i>换乘站</span>
                 <span><i class="map-key-dot stamped" aria-hidden="true"></i>已打卡</span>
             </div>
-                <p class="hint">点重叠段可同时高亮多条线路。多选时可连续点选图例，点地图空白处清除。右键或长按站点可打开快捷菜单。</p>
+                <p class="hint">点重叠段可同时高亮多条线路，点空白处清除。双击地图放大，双击站点定位。右键或长按站点打开快捷菜单。</p>
             <ul id="map-line-legend" class="map-line-legend" aria-label="线路颜色图例"></ul>
             </section>
             <div class="map-caption">
@@ -199,14 +199,25 @@
                 <button class="star" id="highlight-clear" hidden>清除全部</button>
             </div>
             <div id="map-stage">
-            <div class="map-toolbar zoom-tools" aria-label="地图缩放">
+            <div class="map-toolbar zoom-tools" role="group" aria-label="地图缩放">
                 <button id="map-zoom-in" aria-label="放大 ＋" type="button" aria-describedby="map-zoom-status" disabled>＋</button>
                 <button id="map-zoom-out" aria-label="缩小 −" type="button" aria-describedby="map-zoom-status" disabled>−</button>
-                <button id="map-fit" type="button">恢复全图</button>
-                <button id="map-readable" type="button">清晰站名</button>
+                <button id="map-fit" type="button" title="恢复全图" aria-label="恢复全图">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
+                </button>
+                <button id="map-readable" type="button" title="清晰站名" aria-label="清晰站名">字</button>
+                <button id="fullscreen" type="button" aria-pressed="false" title="全屏" aria-label="全屏">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/><path d="M9 4v5H4m11-5v5h5M4 15h5v5m6 0v-5h5"/></svg>
+                </button>
+            </div>
+            <div class="map-status">
                 <span id="map-zoom-level" title="以完整全图为 100%">缩放 100%</span>
-                <button id="fullscreen" type="button" aria-pressed="false">全屏</button>
                 <button id="clear-route" type="button" hidden>退出路线</button>
+            </div>
+            <div id="station-tip" role="tooltip" hidden>
+                <strong id="tip-name"></strong>
+                <div id="tip-lines"></div>
+                <div id="tip-state"></div>
             </div>
             <p id="map-zoom-status" class="sr" role="status">地图加载中……</p>
             <div class="map-container">

@@ -256,6 +256,76 @@ test('拖动、双指缩放、取消手势和点击站点均不清除线路高�
     assert.equal(app.get('highlight-clear').hidden,false);
 });
 
+test('鼠标悬停只预览站点信息，移开或缩放后关闭，触屏不弹出', async () => {
+    const app = await createApp(), g = app.get, station = app.station('体育西路');
+    const group = app.group(station.id), tip = g('station-tip');
+    const mouse = {pointerType:'mouse', clientX:880,clientY:580};
+    await group.fire('pointerenter', mouse);
+    assert.equal(tip.hidden, false);
+    assert.equal(g('tip-name').textContent, station.name);
+    assert.equal(g('tip-lines').children.length, station.lineIds.length);
+    assert.match(g('tip-state').textContent, /未打卡/);
+    assert.deepEqual(saved(app), []);
+    await group.fire('pointerleave');
+    await group.fire('pointerenter', {pointerType:'touch'});
+    assert.equal(tip.hidden, true);
+    await app.importBackup({...backup([station.id],{[station.id]:{date:'2026-11-12',note:''}}),favorites:[station.id]});
+    await group.fire('pointerenter', mouse);
+    assert.match(g('tip-state').textContent, /已打卡.*2026-11-12.*已收藏/);
+    await g('map-zoom-in').click();
+    assert.equal(tip.hidden,true);
+});
+
+test('双击站点定位保留高亮和筛选，单击只打卡一次，右键取消待执行的单击', async () => {
+    const app = await createApp(), g = app.get, svg = g('metro-map');
+    const station = app.station('坑口'), group = app.group(station.id);
+    app.evaluate('let jobs = []; setTimeout = fn => jobs.push(fn)');
+    const flush = () => app.evaluate('jobs.splice(0).forEach(fn => fn())');
+    await g('map-line-legend').children[0].click();
+    g('station-filter').value = 'unvisited';
+    await g('station-filter').fire('change');
+    await group.fire('click',{detail:1});
+    assert.deepEqual(saved(app), []);
+    await svg.fire('pointerdown',{target:group, pointerType:'mouse',button:0});
+    flush();
+    await group.fire('click',{detail:2});
+    flush();
+    assert.ok(group.scrolledIntoView && group.classList.contains('search-highlight'));
+    assert.ok(!g('station-record-dialog').open);
+    assert.deepEqual(saved(app), []);
+    assert.equal(g('station-filter').value,'unvisited');
+    assert.equal(g('picked-lines').children.length,1);
+    await group.fire('click',{detail:1});
+    await group.fire('contextmenu');
+    flush();
+    assert.deepEqual(saved(app), []);
+    await g('action-close').click();
+    app.evaluate('suppressTapUntil = 0');
+    await group.fire('click',{detail:1});
+    flush();
+    assert.deepEqual(saved(app), [station.id]);
+    assert.ok(g('station-record-dialog').open);
+});
+
+test('地图双击按点击位置放大，距离过远不触发，达到上限后停止', async () => {
+    const app = await createApp(), svg = app.get('metro-map'), box = svg.parentElement;
+    const clickAt = x => box.fire('click',{target:svg, detail:1, clientX:x, clientY:360});
+    const width = () => svg.getBoundingClientRect().width;
+    const initial = width();
+    await clickAt(20);
+    await clickAt(610);
+    assert.equal(width(),initial);
+    await clickAt(610);
+    assert.equal(width(),initial*2);
+    assert.ok(box.scrollLeft > 0);
+    for (let i=0;i<16;i++) await clickAt(610);
+    assert.equal(width(),app.evaluate('getMapZoomLimits().maximum'));
+    await app.get('fullscreen').click();
+    assert.equal(app.get('fullscreen').getAttribute('aria-label'),'退出全屏');
+    await app.get('fullscreen').click();
+    assert.equal(app.get('fullscreen').getAttribute('aria-label'),'全屏');
+});
+
 async function planBatch(app, from, to) {
     app.get('origin').value = from;
     app.get('destination').value = to;
