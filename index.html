@@ -119,10 +119,12 @@
             <section class="panel">
             <div class="spread"><h3>各线路打卡进度</h3>
             <button id="rank-order" type="button" aria-pressed="true">按完成率排名</button></div>
+            <div class="line-summary"><strong id="complete-count"></strong><span id="closest-line" hidden></span></div>
             <div id="line-statistics"></div>
             <div class="map-toolbar">
                 <button id="toggle-line-statistics" type="button" aria-expanded="false" aria-controls="line-statistics">展开全部线路</button>
             </div>
+            <p id="excluded-stops" class="hint"></p>
             </section>
             <section class="panel" id="calendar-panel">
                 <div class="spread"><h3>打卡日历</h3><button id="today" type="button">回到本月</button></div>
@@ -138,7 +140,7 @@
         <section id="view-me" class="view" hidden>
             <h2>我的</h2>
             <section class="panel">
-                <div class="spread appearance"><h3>外观</h3>
+                <div class="spread appearance"><h3><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM12 3v18M16 6v12M19 9v6"/></svg>外观</h3>
                     <div role="group" class="themes" aria-label="颜色模式">
                         <button id="theme-auto" type="button">跟随系统</button>
                         <button id="theme-light" type="button">浅色</button>
@@ -186,12 +188,12 @@
             <form id="station-search" class="map-toolbar" role="search">
                 <label class="sr" for="search-query">搜索站点或线路</label>
                 <input id="search-query" type="search" placeholder="站名、拼音首字母或线路" autocomplete="off">
-                <button type="submit">搜索</button>
+                <button type="submit" aria-label="搜索" title="搜索"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0Zm-2 5.5 5 5"/></svg></button>
             </form>
             <div id="search-results" aria-live="polite"></div>
-                <button id="plan-toggle" aria-expanded="false" aria-controls="plan-panel">路线规划</button>
-                <button id="bulk-toggle" aria-expanded="false" aria-controls="plan-panel">批量打卡</button>
-                <button id="lines-toggle" aria-expanded="false" aria-controls="lines-panel">线路</button>
+                <button id="plan-toggle" aria-expanded="false" aria-controls="plan-panel"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M7 5h10a3.5 3.5 0 1 1 0 7H7a3.5 3.5 0 0 0 0 7h10M3 5a2 2 0 1 0 4 0 2 2 0 1 0-4 0m14 14a2 2 0 1 0 4 0 2 2 0 1 0-4 0"/></svg>路线规划</button>
+                <button id="bulk-toggle" aria-expanded="false" aria-controls="plan-panel"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6l2 2 4-4M3 16l2 2 4-4M13 6h8M13 16h8"/></svg>批量打卡</button>
+                <button id="lines-toggle" aria-expanded="false" aria-controls="lines-panel"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 7h14M5 17h14M8 4v6m8 4v6"/></svg>线路</button>
             </div>
             <section id="plan-panel" class="panel planner drawer" hidden>
                 <div class="spread"><h3 id="plan-heading">路线规划</h3><button id="plan-close">收起</button></div>

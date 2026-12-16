@@ -86,7 +86,7 @@ class Element {
 }
 
 async function createApp(options = {}) {
-    const elements = new Map([...read('index.html').matchAll(/<([a-z][\w-]*)\b[^>]*\bid="([^"]+)"/gi)]
+    const elements = new Map([...(options.html ?? read('index.html')).matchAll(/<([a-z][\w-]*)\b[^>]*\bid="([^"]+)"/gi)]
         .map(m => [m[2], new Element(m[1].toLowerCase())]));
     const get = id => {
         if (!elements.has(id)) throw new Error(`Missing real HTML element: ${id}`);
@@ -117,13 +117,13 @@ async function createApp(options = {}) {
     const context = vm.createContext({ document, localStorage: storage,
         innerHeight: 960,
         addEventListener: (name, handler) => { viewportListeners[name] = handler; },
-        fetch: async url => ({ ok: true, text: async () => JSON.stringify(data[url]) }),
+        fetch: options.fetch ?? (async url => ({ ok: true, text: async () => JSON.stringify(data[url]) })),
         console: { error: (...args) => errors.push(args), warn() {}, log() {} },
         alert: message => alerts.push(message), Blob,
         URL: { createObjectURL: blob => { blobs.push(blob); return 'blob:test'; }, revokeObjectURL() {} },
         setTimeout: fn => { fn(); return 0; }
     });
-    vm.runInContext(read('app.js'), context, { filename: 'app.js' });
+    vm.runInContext(options.script ?? read('app.js'), context, { filename: 'app.js' });
     await new Promise(resolve => setImmediate(resolve));
     if (errors.length && !options.allowErrors) throw new Error(`App startup failed: ${errors[0]}`);
     return { get, storage, alerts, errors, blobs, links,

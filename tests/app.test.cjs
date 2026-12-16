@@ -616,7 +616,7 @@ const status = app => app.get('backup-status').textContent;
 test('默认总览每个换乘站只绘制一次，总数统计去重', async () => {
     const app = await createApp();
     assert.equal(app.get('metro-map').querySelectorAll('.station-group').length, data['./data/stations.json'].length);
-    assert.equal(Number(app.get('total-count').textContent), data['./data/stations.json'].length);
+    assert.equal(Number(app.get('total-count').textContent), data['./data/stations.json'].filter(s => s.status !== 'temporarily_closed').length);
     assert.equal(app.get('current-line-title').textContent, '全部线路');
     assert.equal(app.get('line-select').disabled, true);
     const box = app.get('metro-map').viewBox.baseVal;
@@ -642,7 +642,7 @@ test('19条单线均可绘制，标题和总站数跟随切换', async () => {
     for (const line of data['./data/lines.json']) {
         await app.single(line.id);
         assert.equal(app.get('current-line-title').textContent, line.name);
-        assert.equal(Number(app.get('total-count').textContent), line.stationIds.length);
+        assert.equal(Number(app.get('total-count').textContent), line.stationIds.filter(id => data['./data/stations.json'].find(s => s.id === id).status !== 'temporarily_closed').length);
         assert.equal(app.get('metro-map').querySelectorAll('.station-group').length, line.stationIds.length);
     }
 });
@@ -1133,4 +1133,36 @@ test('五档总览逐步显示普通站，站名与编号留出间距', async ()
             }
         });
     }
+});
+
+test('暂停站保留历史记录，不影响在营站点、线路完成和最近目标', async () => {
+    const line = data['./data/lines.json'].find(l => l.id === 'line_3');
+    const ids = line.stationIds.filter(id => id !== 'line_3_02');
+    const app = await createApp({storage:{[VISITED]:JSON.stringify(ids.slice(0,-1))}}), g = app.get;
+    assert.equal(app.station('机场南').id, 'line_3_02');
+    assert.match(g('closest-line').textContent,/3号线.*还差 1 站/);
+    assert.equal(g('home-total').textContent,317);
+    await app.group(ids.at(-1)).click();
+    assert.equal(g('complete-count').textContent, '1 / 19 条已完成');
+    assert.ok(g('line-statistics').querySelector('.line-complete'));
+    await g('close-record').click();
+    await app.group('line_3_02').click();
+    assert.ok(saved(app).includes('line_3_02'));
+    assert.equal(g('home-visited').textContent,33);
+    assert.equal(g('home-remaining').textContent,284);
+    await app.single('line_3');
+    assert.equal(g('completion-rate').textContent,'100%');
+});
+test('滚动条出现后恢复全图保持相同宽度和 100%',async()=>{
+    const app=await createApp(), svg=app.get('metro-map'), box=svg.parentElement;
+    box.offsetWidth=box.clientWidth;
+    box.offsetHeight=box.clientHeight;
+    const before=svg.style.width;
+    await app.get('map-readable').click();
+    box.clientWidth-=17; box.clientHeight-=17;
+    await app.get('map-fit').click();
+    box.clientWidth+=17; box.clientHeight+=17;
+    app.evaluate('updateZoomStatus()');
+    assert.equal(svg.style.width,before);
+    assert.equal(app.get('map-zoom-level').textContent,'缩放 100%');
 });

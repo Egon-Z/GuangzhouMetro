@@ -63,3 +63,22 @@ test('拒绝将登录页保存为地图，安装清单和图标尺寸匹配', as
         assert.equal(icon.sizes,bytes.readUInt32BE(16)+'x'+bytes.readUInt32BE(20));
     }
 });
+
+test('断网使用缓存的 HTML、脚本和线路数据启动，手机尺寸下打卡后重新打开仍保留',async()=>{
+    const w=worker();
+    await w.install();
+    w.env.fetch=async()=>{throw new Error('offline');};
+    const boot=async storage=>{
+        const app=await createApp({storage,html:await (await w.load('')).text(),
+            script:await (await w.load('app.js')).text(),fetch:url=>w.load(url.slice(2))});
+        app.resizeViewport(390,844);
+        return app;
+    };
+    const app=await boot({});
+    const id=app.station('公园前').id;
+    await app.group(id).click();
+    await app.get('close-record').click();
+    const reopened=await boot(Object.fromEntries(app.storage.values));
+    assert.equal(reopened.group(id).getAttribute('aria-pressed'),'true');
+    assert.equal(reopened.get('home-visited').textContent,1);
+});

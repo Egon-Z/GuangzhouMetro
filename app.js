@@ -94,17 +94,18 @@ progressButton.addEventListener("click", () => {
 });
 
 function refreshSections() {
+    metroMap.classList.toggle("planning", !!journeyEdges);
     const enabled = progressButton.getAttribute("aria-pressed") === "true";
     let count = 0;
-    for (const {from, to, path, lineId} of sections) {
-        const complete = visitedStations.has(from) && visitedStations.has(to);
+    for (const {from, to, path, lineId, startId, endId} of sections) {
+        const complete = visitedStations.has(startId) && visitedStations.has(endId);
         if (complete) count++;
         const lit = journeyEdges ? journeyEdges.has([lineId,from,to].join(":")) : enabled && complete;
         path.setAttribute("display", lit ? "inline" : "none");
     }
     metroMap.classList.toggle("show-progress", !!journeyEdges || enabled && count > 0);
     document.getElementById("route-summary").textContent = journeyEdges ? "正在显示规划路线" :
-        `已点亮 ${count} / ${sections.length} 段 · 相邻两站均打卡即点亮`;
+        `已点亮 ${count} / ${sections.length} 段 · 相邻在营站均打卡即点亮`;
 }
 
 const dashboard = id => document.getElementById(id);
@@ -139,7 +140,7 @@ let ranked = true;
 dashboard("rank-order").addEventListener("click", () => {
     ranked = !ranked;
     dashboard("rank-order").setAttribute("aria-pressed", String(ranked));
-    updateStatistics(currentStations.length);
+    updateStatistics();
 });
 
 let month = getLocalDate().slice(0, 7);
@@ -214,12 +215,16 @@ function renderCalendar() {
     if (!months.size) list.textContent = "打卡后可查看各月新增站数";
 }
 
-function updateStatistics(total) {
-    const done = allStations.filter(s => visitedStations.has(s.id)).length;
-    const percent = allStations.length ? Math.round(done * 1000 / allStations.length) / 10 : 0;
+function inService(station) {
+    return station && station.status !== "temporarily_closed";
+}
+function updateStatistics() {
+    const active = allStations.filter(inService);
+    const done = active.filter(s => visitedStations.has(s.id)).length;
+    const percent = active.length ? Math.round(done * 1000 / active.length) / 10 : 0;
     dashboard("home-visited").textContent = done;
-    dashboard("home-total").textContent = allStations.length;
-    dashboard("home-remaining").textContent = allStations.length - done;
+    dashboard("home-total").textContent = active.length;
+    dashboard("home-remaining").textContent = active.length - done;
     dashboard("home-rate").textContent = percent + "%";
     dashboard("home-fill").style.width = percent + "%";
     refreshSections();
@@ -227,7 +232,9 @@ function updateStatistics(total) {
     dashboard("progress-heading").textContent = displayMode === "all" ? "全网打卡进度" : currentLineTitle.textContent + "打卡进度";
 
     // 统计当前显示范围内的打卡数量
-    const visited = currentStations.filter(
+    const operating = currentStations.filter(inService);
+    const total = operating.length;
+    const visited = operating.filter(
         station => visitedStations.has(station.id)
     ).length;
 
@@ -242,12 +249,30 @@ function updateStatistics(total) {
     // 分别统计每条线路
     lineStatistics.replaceChildren();
 
-    const counts = new Map(allLines.map(line => [line, line.stationIds.filter(id => visitedStations.has(id)).length]));
-    const ratio = line => counts.get(line) / line.stationIds.length;
+    const totals = new Map(), counts = new Map();
+    for (const line of allLines) {
+        const ids = line.stationIds.filter(id => inService(stopIndex.get(id)));
+        totals.set(line, ids.length);
+        counts.set(line, ids.filter(id => visitedStations.has(id)).length);
+    }
+    const ratio = line => counts.get(line) / (totals.get(line) || 1);
+    const remaining = line => totals.get(line) - counts.get(line);
+    const completed = allLines.filter(line => totals.get(line) && !remaining(line)).length;
+    const closest = allLines.filter(line => remaining(line) && counts.get(line))
+        .sort((a,b) => remaining(a) - remaining(b) || ratio(b) - ratio(a))[0];
+    dashboard("complete-count").textContent = completed + " / " + allLines.length + " 条已完成";
+    const next = dashboard("closest-line");
+    next.hidden = !closest;
+    if (closest) {
+        next.textContent = closest.name + " · 还差 " + remaining(closest) + " 站";
+        next.style.setProperty("--line", closest.color);
+    }
+    dashboard("excluded-stops").textContent = allStations.length === active.length ? "" :
+        allStations.filter(s => !inService(s)).map(s => s.name).join("、") + "暂停服务，保留历史记录，不计入完成率。";
     const ordered = ranked ? [...allLines].sort((a,b) => ratio(b) - ratio(a)) : allLines;
     ordered.slice(0, lineStatisticsExpanded ? ordered.length : 5).forEach((line, index) => {
 
-        const lineTotal = line.stationIds.length;
+        const lineTotal = totals.get(line);
 
         const lineVisited = counts.get(line);
 
@@ -287,6 +312,7 @@ function updateStatistics(total) {
         progressFill.className = "line-progress-fill";
         progressFill.style.width = `${lineRate}%`;
         progressFill.style.backgroundColor = line.color;
+        progressFill.style.setProperty("--night-line", nightColor(line.color));
 
         progressBar.appendChild(progressFill);
 
@@ -304,7 +330,7 @@ function updateStatistics(total) {
 
 document.getElementById("toggle-line-statistics").addEventListener("click", () => {
     lineStatisticsExpanded = !lineStatisticsExpanded;
-    updateStatistics(currentStations.length);
+    updateStatistics();
 });
 
 
@@ -831,7 +857,7 @@ const filterLabels = {all:"全部站点",visited:"已打卡",unvisited:"未打�
 function matchesFilter(id) {
     switch (dashboard("station-filter").value) {
         case "visited": return visitedStations.has(id);
-        case "unvisited": return !visitedStations.has(id);
+        case "unvisited": return inService(stopIndex.get(id)) && !visitedStations.has(id);
         case "favorite": return favorites.has(id);
         default: return true;
     }
@@ -984,7 +1010,10 @@ function updateStars() {
         star.hidden = !station;
         if (!station) continue;
         const saved = favorites.has(station.id);
-        star.textContent = (saved ? "★ 已收藏" : "☆ 收藏") + (key === "favorite-map" ? " " + station.name : "站点");
+        star.textContent = (saved ? "已收藏" : "收藏") + (key === "favorite-map" ? " " + station.name : "站点");
+        const icon = createSvgElement("svg", {viewBox:"0 0 24 24", "aria-hidden":"true", class:"ui-icon"});
+        icon.appendChild(createSvgElement("path", {d:"M12 3l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5-5.8-3-5.8 3 1.1-6.5-4.7-4.6 6.5-.9Z"}));
+        star.appendChild(icon);
         star.setAttribute("aria-pressed", String(saved));
     }
 }
@@ -1118,7 +1147,7 @@ function commitRecords(visited, records, stars = favorites, label = "", addedSta
     favorites = stars;
     syncStationMarkers();
     renderStationRecords();
-    updateStatistics(currentStations.length);
+    updateStatistics();
 }
 
 let bulkMode = "route";
@@ -1865,7 +1894,12 @@ function addSections(ids, points, layout, line) {
             stroke: line.color, "aria-hidden": "true"
         });
         mapLayer.insertBefore(path, firstStation);
-        sections.push({from: ids[i-1], to: ids[i], path, lineId:line.id, points:part});
+        // 经过暂停服务站的两段轨道按前后可下车站点亮，仍保留原有规划边。
+        let left = i-1, right = i;
+        while (left >= 0 && !inService(stopIndex.get(ids[left]))) left--;
+        while (right < ids.length && !inService(stopIndex.get(ids[right]))) right++;
+        sections.push({from: ids[i-1], to: ids[i], path, lineId:line.id, points:part,
+            startId: ids[left], endId: ids[right]});
     }
 }
 
@@ -2021,7 +2055,7 @@ function renderSelectedLine(stationMap) {
     }
     placeStationLabels();
     fitMap();
-    updateStatistics(currentStations.length);
+    updateStatistics();
     refreshMapOptions();
 }
 // 绘制全部线路
@@ -2072,7 +2106,7 @@ function renderAllLines(stationMap) {
     placeStationLabels();
 
     fitMap();
-    updateStatistics(currentStations.length);
+    updateStatistics();
     refreshMapOptions();
 }
 let currentView = "home";
@@ -2314,8 +2348,9 @@ document.getElementById("map-readable").addEventListener("click", () =>
 function getFitMapWidth() {
     const container = metroMap.parentElement;
     const box = metroMap.viewBox.baseVal;
-    const availableWidth = Math.max(1, container.clientWidth - 24);
-    const availableHeight = Math.max(1, container.clientHeight - 24);
+    // 放大后滚动条会压缩 clientWidth/Height。全图基准取无边框容器的外尺寸。
+    const availableWidth = Math.max(1, (container.offsetWidth || container.clientWidth) - 24);
+    const availableHeight = Math.max(1, (container.offsetHeight || container.clientHeight) - 24);
     return Math.min(availableWidth, availableHeight * box.width / box.height);
 }
 
@@ -2363,6 +2398,12 @@ function updateOverview(scale) {
     const view = metroMap.viewBox.baseVal;
     const { stations, pathsByLine } = allLayouts.all;
     const boxes = [];
+    const mapRect = metroMap.getBoundingClientRect();
+    for (const control of stage.querySelectorAll(".zoom-tools, .map-status")) {
+        const rect = control.getBoundingClientRect();
+        if (rect.width) boxes.push({x:rect.left-mapRect.left+rect.width/2,
+            y:rect.top-mapRect.top+rect.height/2,w:rect.width,h:rect.height});
+    }
     // 按 32 像素分区，只检查标注附近的轨道。
     const tracks = new Map();
     const cell = n => Math.floor(n / 32);
@@ -2467,7 +2508,7 @@ function updateZoomStatus() {
     zoomOut.disabled = atMinimum;
     zoomIn.title = atMaximum ? "已达最大放大比例" : "放大地图（＋）";
     zoomOut.title = atMinimum ? "已是完整全图" : "缩小地图（－）";
-    document.getElementById("map-zoom-level").textContent = `缩放 ${Math.round(width / minimum * 100)}%`;
+    document.getElementById("map-zoom-level").textContent = `缩放 ${Math.max(100, Math.round(width / minimum * 100))}%`;
     document.getElementById("map-zoom-status").textContent = atMinimum
         ? "已是完整全图，无法继续缩小。按 ＋ 可放大。"
         : atMaximum ? "已达最大放大比例，无法继续放大。按 − 可缩小。"
@@ -2507,6 +2548,12 @@ function resizeMapViewport() {
     else resizeMap(getFitMapWidth() * relativeZoom);
 }
 globalThis.addEventListener?.("resize", resizeMapViewport);
+if (globalThis.ResizeObserver) {
+    new ResizeObserver(() => {
+        if (mapLayer && lastFitMapWidth && Math.abs(lastFitMapWidth - getFitMapWidth()) > .5)
+            resizeMapViewport();
+    }).observe(metroMap.parentElement, {box: "border-box"});
+}
 
 const searchInput = dashboard("search-query");
 const searchResults = dashboard("search-results");
@@ -2778,7 +2825,7 @@ function setupOffline() {
     enable.addEventListener("click", enableOffline);
     workers.getRegistration("./").then(async reg => {
         if (!reg?.active || !reg.active.scriptURL.endsWith("/sw.js")) return;
-        const cache = await caches.match("./", {cacheName: "gzmetro-shell-v2.9.0"});
+        const cache = await caches.match("./", {cacheName: "gzmetro-shell-v2.9.1-2"});
         if (cache) ready();
     }).catch(fallback);
 }
