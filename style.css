@@ -978,7 +978,16 @@ main { width: auto; margin: 0; padding: var(--top) 0 0; }
     .selection-mode button { padding: 7px 9px; }
     #picked-bar { padding-inline: 6px; }
 }
-#map-undo, #history-undo { color: var(--accent); background: var(--tint); border: 0; }
+#map-undo {
+    position: absolute; z-index: 5; bottom: var(--tool-gap); left: 50%; transform: translateX(-50%);
+    padding: 11px 18px; min-height: 44px; width: max-content; max-width: calc(100% - 24px);
+    border-radius: 24px; background: #173c35; color: white; box-shadow: 0 4px 18px #102a3840;
+    font: inherit; font-weight: 600; cursor: pointer; border: 1px solid #58c497;
+}
+@container (max-height: 290px) or (max-width: 680px) {
+    #map-undo { bottom: 64px; }
+}
+#history-undo { color: var(--accent); background: var(--tint); border: 0; }
 #history-undo { margin-bottom: 12px; }
 #bulk-options, .filter-row { display: flex; gap: 10px; align-items: center; margin-top: 12px; }
 #bulk-options select, #station-filter, #bulk-search {

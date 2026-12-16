@@ -325,7 +325,7 @@ function toggleStation(station, marker, group) {
         // 未打卡：添加打卡记录
         const visited = new Set(visitedStations).add(station.id);
         const records = {...stationRecords, [station.id]: {date: getLocalDate(), note: ""}};
-        try { commitRecords(visited, records, favorites, "打卡 " + station.name); }
+        try { commitRecords(visited, records, favorites, "打卡 " + station.name, station); }
         catch (error) { alert(error.message); return; }
 
         // 自动打开编辑窗口
@@ -1040,10 +1040,29 @@ for (const key of ["favorite-map", "favorite-record"]) {
 let lastVisitChange = null;
 function showUndo(change) {
     lastVisitChange = change;
-    for (const id of ["map-undo", "history-undo"]) {
-        dashboard(id).hidden = !change;
-        dashboard(id).textContent = change ? "↶ 撤销" + change.label : "";
-    }
+    const history = dashboard("history-undo");
+    history.hidden = !change;
+    history.textContent = change ? "↶ 撤销" + change.label : "";
+    const toast = dashboard("map-undo");
+    toast.hidden = true;
+    if (!change) return;
+    const added = change.addedStation;
+    const reveal = () => {
+        if (lastVisitChange !== change) return;
+        toast.textContent = (added ? added.name + " 已打卡" : change.label) + "　↶ 撤销";
+        toast.hidden = false;
+        setTimeout(() => {
+            if (lastVisitChange === change) toast.hidden = true;
+        }, 5000);
+        if (!added || globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+        const group = mapLayer?.querySelector('[data-station-id="' + added.id + '"]');
+        group?.querySelector(".station-marker")?.animate?.([
+            { stroke: "#22c55e", strokeWidth: "2px", strokeOpacity: 1 },
+            { stroke: "#22c55e", strokeWidth: "24px", strokeOpacity: 0 }
+        ], {duration: 540, easing: "ease-out"});
+    };
+    if (added || recordDialog.open) recordDialog.addEventListener("close", reveal, {once: true});
+    else reveal();
 }
 function undoVisit() {
     if (!lastVisitChange) return;
@@ -1066,7 +1085,7 @@ function undoVisit() {
 dashboard("map-undo").addEventListener("click", undoVisit);
 dashboard("history-undo").addEventListener("click", undoVisit);
 
-function commitRecords(visited, records, stars = favorites, label = "") {
+function commitRecords(visited, records, stars = favorites, label = "", addedStation = null) {
     const writes = [[STORAGE_KEY, [...visited]], [RECORD_STORAGE_KEY, records]];
     if (stars !== favorites) writes.push([favoriteKey, [...stars]]);
     const undo = [];
@@ -1084,7 +1103,7 @@ function commitRecords(visited, records, stars = favorites, label = "") {
         throw new Error("浏览器存储空间不足，未保存。请先导出备份。");
     }
     showUndo(label ? {
-        label,
+        label, addedStation,
         removed: [...visited].filter(id => !visitedStations.has(id)),
         prior: [...visitedStations].filter(id => !visited.has(id)).map(id => [id, stationRecords[id]])
     } : null);
@@ -2041,6 +2060,28 @@ function renderAllLines(stationMap) {
     refreshMapOptions();
 }
 let currentView = "home";
+let savedViewport;
+function rememberViewport() {
+    const box = metroMap.parentElement;
+    const rect = metroMap.getBoundingClientRect(), bounds = box.getBoundingClientRect();
+    if (!rect.width || !rect.height || !lastFitMapWidth) return;
+    savedViewport = {
+        layer: mapLayer, zoom: rect.width / lastFitMapWidth,
+        x: (bounds.left + box.clientWidth / 2 - rect.left) / rect.width,
+        y: (bounds.top + box.clientHeight / 2 - rect.top) / rect.height
+    };
+}
+function restoreViewport() {
+    const saved = savedViewport;
+    savedViewport = null;
+    if (!saved || saved.layer !== mapLayer) return;
+    if (saved.zoom <= 1.001) return fitMap();
+    resizeMap(getFitMapWidth() * saved.zoom);
+    const box = metroMap.parentElement;
+    const rect = metroMap.getBoundingClientRect(), bounds = box.getBoundingClientRect();
+    box.scrollLeft += rect.left + saved.x * rect.width - bounds.left - box.clientWidth / 2;
+    box.scrollTop += rect.top + saved.y * rect.height - bounds.top - box.clientHeight / 2;
+}
 function openDrawer(name) {
     bulkOpen = name === "bulk";
     dashboard("bulk-toggle").setAttribute("aria-expanded", String(bulkOpen));
@@ -2073,6 +2114,7 @@ function switchView() {
         ["remaining","map"],["my-stars","me"],["this-month","stats"]]);
     const previous = currentView;
     currentView = pages.includes(hash) ? hash : aliases.get(hash) || "home";
+    if (previous === "map" && currentView !== "map" && mapLayer) rememberViewport();
     if (expandedMap) toggleMapStage();
     for (const key of pages) {
         const active = key === currentView;
@@ -2085,6 +2127,7 @@ function switchView() {
     }
     dashboard("page").classList.toggle("viewing-map", currentView === "map");
     if (currentView === "map" && mapLayer && lastFitMapWidth !== getFitMapWidth()) resizeMapViewport();
+    if (currentView === "map" && previous !== "map") restoreViewport();
     openDrawer(hash === "plan" ? "plan" : null);
     if (hash === "remaining") {
         if (displayMode !== "all") {
@@ -2506,10 +2549,53 @@ function showRecentSearches() {
     }
     searchResults.hidden = false;
 }
-for (const event of ["focus", "click", "input"]) searchInput.addEventListener(event, showRecentSearches);
+// 按广州站名读音索引，避免依赖在线拼音服务。
+const initialGroups = {
+    "x": "西心夏萧翔秀晓溪新学小浔暹香雪谢墟下霄冼",
+    "l": "塱路烈陵里洛龙林沥隆猎萝鹭莲岭流乐良料落礌澜",
+    "k": "坑口客科柯魁",
+    "h": "花黄禾化火海会和汉华河横湖虹凰鹤红何慧",
+    "d": "地东大道顶低动德洞的碟都棣岛灯",
+    "w": "湾望文五万围尾物务卫旺",
+    "f": "芳飞方峰坊丰福凤风枫妇",
+    "c": "村长陈祠场车昌城涌邨冲彩赤草从",
+    "s": "沙寿所士山三市石师胜盛双苏深水上寺神识树世厦",
+    "j": "家讲箕嘉江纪机京滘蕉金角架锦井姬加聚景漖菊君济季剧",
+    "m": "门梅庙木美磨马",
+    "g": "公广岗宫高归官阁港果干工馆观桂",
+    "y": "园杨育云元越永医院燕禺运羊员韵鱼盈意一裕业药逸",
+    "q": "前桥碁庆汽区清顷千奇",
+    "n": "农念南",
+    "t": "体堂泰同塘塔天坦淘潭头团亭台棠太汤田",
+    "z": "中州站珠洲增造庄植钟掌梓竹知镇智舟朱朝祖",
+    "b": "边白壁北傍八保贝湴博板步宝布滨",
+    "e": "二鹅儿",
+    "p": "浦番牌圃埔平坪琶彭普陂",
+    "r": "人如融",
+    "a": "鞍安"
+};
+const initials = new Map();
+for (const [letter, chars] of Object.entries(initialGroups)) {
+    for (const char of chars) initials.set(char, letter);
+}
+function stationInitials(name) {
+    if (name === "黄陂") return "hb";
+    return Array.from(name, char => initials.get(char) || char).join("");
+}
+function updateSuggestions() {
+    if (searchInput.value.trim()) renderMatches(false);
+    else showRecentSearches();
+}
+for (const event of ["focus", "input"]) searchInput.addEventListener(event, updateSuggestions);
+searchInput.addEventListener("click", () => {
+    if (searchResults.hidden) updateSuggestions();
+});
 
 dashboard("station-search").addEventListener("submit", event => {
     event.preventDefault();
+    renderMatches(true);
+});
+function renderMatches(submit) {
     const query = searchInput.value.trim();
     openDrawer(null);
     searchResults.hidden = false;
@@ -2517,7 +2603,10 @@ dashboard("station-search").addEventListener("submit", event => {
     if (!query) { searchResults.textContent = "请输入站名或线路。"; return; }
     const normalized = query.toLowerCase().replace(/\s+/g, "");
     const lines = allLines.filter(line => line.name.toLowerCase().startsWith(normalized));
-    const stations = allStations.filter(station => station.name.includes(query));
+    const latin = /^[a-z]+$/.test(normalized);
+    const stations = allStations.filter(station => latin
+        ? stationInitials(station.name).startsWith(normalized) : station.name.includes(query));
+    if (latin) stations.sort((a,b) => a.name.length - b.name.length);
     if (!stations.length && !lines.length) {
         searchResults.textContent = "没有找到对应的站点或线路。";
         return;
@@ -2525,17 +2614,18 @@ dashboard("station-search").addEventListener("submit", event => {
     for (const line of lines) {
         searchResults.appendChild(searchButton(line.name, () => chooseResult(line, true)));
     }
-    for (const station of stations) {
+    for (const station of submit ? stations : stations.slice(0, 8)) {
         const label = station.name + " · " + station.lineIds.map(id =>
             allLines.find(line => line.id === id)?.name || id).join(" / ");
         searchResults.appendChild(searchButton(label, () => chooseResult(station, false)));
     }
+    if (!submit) return;
     const exact = stations.find(station => station.name === query);
     const line = lines.find(item => item.name.toLowerCase().split("（")[0].replace(/号线$/, "") === normalized);
     if (exact) chooseResult(exact, false);
     else if (line) chooseResult(line, true);
     else if (lines.length + stations.length === 1) chooseResult(lines[0] || stations[0], !!lines.length);
-});
+}
 
 function validateBackup(data) {
     if (!data || data.format !== "guangzhou-metro-backup" || data.version !== 1 ||

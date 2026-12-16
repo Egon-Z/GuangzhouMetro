@@ -1047,3 +1047,56 @@ test('搜索历史最多八条，支持数字精确匹配、APM、广佛及写�
     await app.get('search-query').fire('focus');
     assert.equal(app.get('search-results').children[1].children[0].textContent, '广佛线');
 });
+
+test('输入首字母实时建议，选中才记历史，站名拼音索引完整', async () => {
+    const app = await createApp(), g = app.get;
+    assert.equal(app.evaluate('allStations.every(s => /^[a-z]+$/.test(stationInitials(s.name)))'), true);
+    g('search-query').value = 'TYXL';
+    await g('search-query').fire('input');
+    const result = g('search-results').children[0];
+    assert.match(result.textContent, /^体育西路/);
+    assert.equal(app.storage.getItem('metroSearchHistory'), null);
+    await result.click();
+    assert.ok(app.group(app.station('体育西路').id).classList.contains('search-highlight'));
+    await app.search('gzdt'); // 无匹配也不改变上一次定位
+    await app.search('gyq');
+    assert.ok(app.group(app.station('公园前').id).classList.contains('search-highlight'));
+});
+
+test('关闭记录后播放打卡反馈，倒计时结束仍可从历史撤销', async () => {
+    const app = await createApp(), g = app.get, id = app.station('体育西路').id;
+    app.evaluate('let jobs = []; setTimeout = (fn,ms) => jobs.push({fn, ms})');
+    let pulses = 0;
+    app.group(id).querySelector('.station-marker').animate = () => pulses++;
+    await app.group(id).click();
+    assert.equal(g('map-undo').hidden, true);
+    await g('close-record').click();
+    await g('station-record-dialog').fire('close');
+    assert.equal(pulses, 1);
+    assert.equal(g('map-undo').hidden, false);
+    assert.match(g('map-undo').textContent, /体育西路 已打卡/);
+    app.evaluate('jobs.find(j => j.ms === 5000).fn()');
+    assert.equal(g('map-undo').hidden, true);
+    await g('history-undo').click();
+    assert.deepEqual(saved(app), []);
+});
+
+test('切页期间地图容器变化后保持相对缩放和中心', async () => {
+    const app = await createApp(), svg = app.get('metro-map'), box = svg.parentElement;
+    const go = hash => app.evaluate("globalThis.location = {hash:'#"+hash+"'}; switchView()");
+    go('map');
+    app.evaluate('zoomMap(4)');
+    box.scrollLeft = 480;
+    box.scrollTop = 550;
+    const position = () => {
+        const rect = svg.getBoundingClientRect();
+        return [rect.width / app.evaluate('getFitMapWidth()'), (box.clientWidth/2-rect.left)/rect.width,
+            (box.clientHeight/2-rect.top)/rect.height];
+    };
+    const before = position();
+    go('home');
+    app.resizeViewport(720, 840);
+    box.scrollLeft = box.scrollTop = 0;
+    go('map');
+    position().forEach((v,i) => assert.ok(Math.abs(v-before[i]) < 0.001));
+});

@@ -172,7 +172,7 @@
             <div class="map-head">
             <form id="station-search" class="map-toolbar" role="search">
                 <label class="sr" for="search-query">搜索站点或线路</label>
-                <input id="search-query" type="search" placeholder="搜索站点或线路" autocomplete="off">
+                <input id="search-query" type="search" placeholder="站名、拼音首字母或线路" autocomplete="off">
                 <button type="submit">搜索</button>
             </form>
             <div id="search-results" aria-live="polite"></div>
@@ -246,7 +246,6 @@
                     <button id="pick-one" aria-pressed="true">单选</button>
                     <button id="pick-many" aria-pressed="false">多选</button>
                 </div>
-                <button class="star" id="map-undo" hidden></button>
                 <button id="favorite-map" class="star" hidden></button>
                 <span id="progress-heading" class="sr"></span>
                 <span>已打卡 <b id="visited-count">0</b> / <b id="total-count">0</b> 站 · <b id="completion-rate">0%</b></span>
@@ -256,6 +255,7 @@
                 <button class="star" id="highlight-clear" hidden>清除全部</button>
             </div>
             <div id="map-stage">
+            <button type="button" id="map-undo" aria-live="polite" hidden></button>
             <div class="map-toolbar zoom-tools" role="group" aria-label="地图缩放">
                 <button id="map-zoom-in" aria-label="放大 ＋" type="button" aria-describedby="map-zoom-status" disabled>＋</button>
                 <button id="map-zoom-out" aria-label="缩小 −" type="button" aria-describedby="map-zoom-status" disabled>−</button>
