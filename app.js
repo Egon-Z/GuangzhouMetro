@@ -271,6 +271,12 @@ function updateStatistics(total) {
         progressText.textContent =
             `${lineVisited}/${lineTotal} 站 · ${lineRate}%`;
 
+        if (lineTotal && lineVisited === lineTotal) {
+            const badge = document.createElement("small");
+            badge.className = "line-complete";
+            badge.textContent = "✓ 全线完成";
+            name.appendChild(badge);
+        }
         info.append(name, progressText);
 
         // 进度条
@@ -2711,3 +2717,69 @@ document.getElementById("backup-file").addEventListener("change", async event =>
     } catch (error) { status.textContent = `导入失败：${error.message}`; }
     finally { event.target.value = ""; }
 });
+
+// 离线资源只在用户选择启用后准备，浏览器安装提示由系统决定。
+function setupOffline() {
+    const status = dashboard("offline-status");
+    const enable = dashboard("offline-enable");
+    const install = dashboard("install-app");
+    if (location.protocol === "file:") {
+        status.textContent = "正在使用独立离线版。请定期导出打卡备份。";
+        dashboard("offline-controls").hidden = true;
+        return;
+    }
+    let prompt;
+    globalThis.addEventListener("beforeinstallprompt", event => {
+        event.preventDefault();
+        prompt = event;
+        install.hidden = false;
+    });
+    install.addEventListener("click", async () => {
+        if (!prompt) return;
+        const request = prompt;
+        prompt = null;
+        install.hidden = true;
+        await request.prompt();
+    });
+    const fallback = () => {
+        status.textContent = "暂时无法缓存，请联网重试，或下载离线网页。";
+        enable.disabled = false;
+    };
+    function ready() {
+        status.textContent = "离线地图已就绪，可断网打开地图并打卡。";
+        enable.hidden = true;
+    }
+    if (!navigator.serviceWorker || !globalThis.isSecureContext) {
+        fallback();
+        enable.hidden = true;
+        return;
+    }
+    const workers = navigator.serviceWorker;
+    async function enableOffline() {
+        enable.disabled = true;
+        status.textContent = "正在保存地图和线路数据…";
+        try {
+            const reg = await workers.register("./sw.js");
+            if (!reg.active && reg.installing) {
+                const worker = reg.installing;
+                await new Promise((resolve, reject) => {
+                    function check() {
+                        if (worker.state === "activated") resolve();
+                        if (worker.state === "redundant") reject();
+                    }
+                    worker.addEventListener("statechange", check);
+                    check();
+                });
+            }
+            if (!reg.active) return fallback();
+            ready();
+        } catch { fallback(); }
+    }
+    enable.addEventListener("click", enableOffline);
+    workers.getRegistration("./").then(async reg => {
+        if (!reg?.active || !reg.active.scriptURL.endsWith("/sw.js")) return;
+        const cache = await caches.match("./", {cacheName: "gzmetro-shell-v2.9.0"});
+        if (cache) ready();
+    }).catch(fallback);
+}
+if (globalThis.navigator && globalThis.location) setupOffline();

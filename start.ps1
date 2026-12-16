@@ -10,6 +10,7 @@ function Read-ProjectFile([string]$relativePath) {
 
 try {
     $html = Read-ProjectFile 'index.html'
+    $html = $html -replace '(?m)^ +<link rel="(manifest|apple-touch-icon)"[^>]*>', ''
     $css = Read-ProjectFile 'style.css'
     $script = Read-ProjectFile 'app.js'
 

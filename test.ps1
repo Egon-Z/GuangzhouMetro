@@ -7,7 +7,7 @@ if (-not $nodeCommand) {
 }
 Push-Location -LiteralPath $PSScriptRoot
 try {
-    & $nodeCommand.Source --test tests/data.test.cjs tests/app.test.cjs
+    & $nodeCommand.Source --test tests/data.test.cjs tests/app.test.cjs tests/offline.test.cjs
     $testExit = $LASTEXITCODE
 } finally {
     Pop-Location

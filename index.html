@@ -4,6 +4,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#ce1738">
+    <link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">
+    <link rel="apple-touch-icon" href="icon-192.png">
     <title>广州地铁打卡地图</title>
     <link rel="stylesheet" href="style.css">
 </head>
@@ -152,6 +155,16 @@
             </div>
             <p id="backup-status" role="status">记录保存在此浏览器中，建议定期导出备份。</p>
             </section>
+            <details class="panel" id="offline-panel">
+                <summary>离线地图与桌面安装</summary>
+                <p role="status" id="offline-status">首次使用请联网启用。离线地图会保存在这台设备上。</p>
+                <div id="offline-controls">
+                    <button id="offline-enable" type="button">启用离线地图</button>
+                    <button id="install-app" type="button" hidden>安装到桌面</button>
+                    <p>手机浏览器可在菜单或分享面板选择「添加到主屏幕」。首次从桌面打开时请联网确认离线状态。</p>
+                    <p><a href="offline.html" download="广州地铁打卡地图.html">下载独立离线网页</a> · 适用于能打开本地 HTML 的浏览器。独立版与原站记录分开，换用前请先导出备份。</p>
+                </div>
+            </details>
             <section class="panel" id="favorites-panel">
                 <div class="spread"><h3>收藏站点</h3><span id="favorite-count"></span></div>
                 <form id="favorite-form">
