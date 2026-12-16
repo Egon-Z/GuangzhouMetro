@@ -4,6 +4,83 @@ const { createApp, data, read } = require('./helpers/app-harness.cjs');
 const VISITED = 'guangzhouMetroVisited';
 const RECORDS = 'guangzhouMetroRecords';
 
+async function planBatch(app, from, to) {
+    app.get('origin').value = from;
+    app.get('destination').value = to;
+    await app.get('journey').fire('submit');
+    return app.get('batch-list').children.map(row => row.children[0]);
+}
+
+test('批量打卡可排除沿途站，保留原备注和日期，改路线后清空选择', async () => {
+    const app = await createApp(), id = app.station('坑口').id;
+    const old = { date: '2026-01-12', note: '保留' };
+    await app.importBackup(backup([id], {[id]:old}));
+    const boxes = await planBatch(app, '坑口', '黄沙');
+    assert.equal(boxes.length, 4);
+    assert.ok(boxes[0].disabled);
+    boxes[1].checked = false;
+    await boxes[1].fire('change');
+    assert.match(app.get('batch-confirm').textContent, /2 站/);
+    app.get('batch-date').value = '2026-06-08';
+    await app.get('batch-confirm').click();
+    assert.deepEqual(record(app)[id], old);
+    assert.equal(record(app)[app.station('芳村').id].date, '2026-06-08');
+    assert.ok(!saved(app).includes(app.station('花地湾').id));
+    assert.equal(saved(app).length, 3);
+    assert.equal(app.get('day-count').textContent, '2 天 · 3 站');
+    assert.deepEqual(app.get('station-record-list').children.map(row =>
+        row.querySelector('.station-record-name').textContent), ['芳村','黄沙','坑口']);
+    await app.get('journey').fire('input');
+    assert.ok(app.get('batch').hidden);
+});
+
+test('停用站不打卡，写入失败可重试，重复确认不重复计数', async () => {
+    const app = await createApp();
+    assert.equal((await planBatch(app, '机场北', '高增')).length, 2);
+    app.storage.failNextKey = RECORDS;
+    await app.get('batch-confirm').click();
+    assert.deepEqual(saved(app), []);
+    assert.match(app.get('batch-status').textContent, /未保存/);
+    await app.get('batch-confirm').click();
+    await app.get('batch-confirm').click();
+    assert.deepEqual(saved(app), ['机场北','高增'].map(name => app.station(name).id));
+});
+
+test('地图搜索收藏不打卡，备份合并收藏，取消收藏不影响记录', async () => {
+    const app = await createApp(), id = app.station('芳村').id;
+    await app.search('芳村');
+    await app.get('favorite-map').click();
+    assert.deepEqual(saved(app), []);
+    await app.get('export-records').click();
+    const data = JSON.parse(await app.blobs[0].text());
+    assert.deepEqual(data.favorites, [id]);
+    const other = await createApp();
+    await other.importBackup(data);
+    await other.importBackup(backup([id]));
+    assert.equal(other.get('favorites').children.length, 1);
+    await other.get('favorites').children[0].children[1].click();
+    assert.equal(other.get('favorites').children.length, 0);
+    assert.deepEqual(saved(other), [id]);
+});
+
+test('时间轴按日期倒序，默认五天，展开和收起，修改日期重新分组', async () => {
+    const app = await createApp();
+    const ids = ['西塱','坑口','花地湾','芳村','黄沙','长寿路'].map(name => app.station(name).id);
+    await app.importBackup(backup(ids, Object.fromEntries(ids.map((id,i) => [id,{date:'2026-06-0'+(i+1),note:''}]))));
+    const list = app.get('station-record-list');
+    assert.equal(list.children.length, 5);
+    await app.get('more-days').click();
+    assert.equal(list.children.length, 6);
+    await app.get('more-days').click();
+    assert.equal(list.children.length, 5);
+    await list.children[0].click();
+    assert.equal(app.get('record-date').value, '2026-06-06');
+    app.get('record-date').value = '2026-06-05';
+    await app.get('save-record').click();
+    assert.equal(app.get('day-count').textContent, '5 天 · 6 站');
+    assert.ok(app.get('more-days').hidden);
+});
+
 test('路线偏好和高亮同步，退出恢复足迹，不写入打卡', async () => {
     const app = await createApp();
     app.get('origin').value = '公园前';

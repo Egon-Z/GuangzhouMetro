@@ -95,9 +95,19 @@
             </div>
             <p id="backup-status" role="status">记录保存在此浏览器中，建议定期导出备份。</p>
             </section>
+            <section class="panel" id="favorites-panel">
+                <div class="spread"><h3>收藏站点</h3><span id="favorite-count"></span></div>
+                <form id="favorite-form">
+                    <input id="favorite-input" list="stops" aria-label="收藏站名" placeholder="输入想去的站点" autocomplete="off" required>
+                    <button>☆ 收藏</button>
+                </form>
+                <div id="favorite-status" role="status"></div>
+                <div id="favorites"></div>
+            </section>
             <section class="panel" id="history-panel">
-                <h3>我的打卡记录</h3>
+                <div class="spread"><h3>足迹时间轴</h3><span id="day-count"></span></div>
                 <div id="station-record-list"></div>
+                <button id="more-days" hidden>显示更早的足迹</button>
             </section>
         </section>
         <section id="view-map" class="view map-away" aria-label="地铁地图">
@@ -124,6 +134,15 @@
                     <button type="submit" id="plan">查询路线</button>
                 </form>
                 <div id="itinerary" aria-live="polite"></div>
+                <details id="batch" hidden>
+                    <summary>沿途批量打卡</summary>
+                    <label>打卡日期 <input id="batch-date" type="date" required></label>
+                    <p>含起点和终点，可取消勾选未到访的车站。已打卡站点保留原记录。</p>
+                    <label><input id="batch-all" type="checkbox"> 全选未打卡站点</label>
+                    <div id="batch-list"></div>
+                    <button type="button" id="batch-confirm">确认打卡</button>
+                    <span id="batch-status" role="status"></span>
+                </details>
                 <small>按已收录线路估算，支线切换按一次换乘计算。实际停站和班次请以车站公告为准。</small>
             </section>
             <section id="lines-panel" class="panel drawer" hidden>
@@ -152,6 +171,7 @@
             </section>
             <div class="map-caption">
                 <h2 id="current-line-title">全部线路</h2>
+                <button id="favorite-map" class="star" hidden></button>
                 <span id="progress-heading" class="sr"></span>
                 <span>已打卡 <b id="visited-count">0</b> / <b id="total-count">0</b> 站 · <b id="completion-rate">0%</b></span>
             </div>
@@ -174,6 +194,7 @@
         </section>
             <dialog id="station-record-dialog">
                 <h3 id="record-station-name">站点记录</h3>
+                <button id="favorite-record" type="button" class="star">☆ 收藏站点</button>
 
                 <label for="record-date">打卡日期：</label>
                 <input type="date" id="record-date">

@@ -844,3 +844,42 @@ main { width: auto; margin: 0; padding: var(--top) 0 0; }
     .map-caption h2 { font-size: 14px; }
 }
 .map-open #view-map { z-index: 21; }
+
+.star, #favorite-form input, #batch-date {
+    border: 1px solid var(--edge); background: var(--paper); color: var(--ink);
+    border-radius: 9px; padding: 8px 12px; font: inherit;
+}
+.star { cursor: pointer; color: var(--accent); font-size: 14px; }
+.star[aria-pressed=true] { background: var(--tint); }
+#favorite-record { margin-bottom: 12px; }
+#favorite-form { display: flex; gap: 10px; margin: 16px 0 10px; }
+#favorite-form input { flex: 1; min-width: 0; }
+#favorites, #favorite-status, #favorite-count, #day-count, #batch p, #batch-status {
+    color: var(--muted); font-size: 14px; line-height: 1.6;
+}
+#favorites { max-height: 255px; overflow: auto; }
+#favorites > div { display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--edge); }
+#favorites button { border: none; padding: 12px 4px; }
+#favorites button:first-child { color: var(--accent); font-weight: 600; }
+#favorite-form button, #batch-confirm { background: #b71737; color: white; border: none; min-height: 42px; }
+#batch { padding: 12px; background: var(--tint); border-radius: 12px; margin: 12px 0; }
+#batch summary { font-weight: bold; color: var(--accent); cursor: pointer; }
+#batch label { display: flex; align-items: center; gap: 6px; min-height: 40px; cursor: pointer; }
+#batch-date { margin-top: 8px; max-width: 65%; }
+#batch input[type=checkbox] { accent-color: var(--accent); width: 17px; height: 17px; }
+#batch input:disabled + span { color: var(--muted); }
+#batch-list { max-height: 22vh; overflow: auto; padding: 4px 8px; margin: 6px 0 12px; background: var(--paper); border-radius: 8px; }
+#batch-confirm:disabled { opacity: .6; cursor: default; }
+#station-record-list { gap: 0; margin-left: 6px; }
+#history-panel .station-record-item {
+    position: relative; border: 0; border-left: 2px solid var(--edge);
+    border-radius: 0; padding: 10px 16px; overflow-wrap: anywhere;
+}
+#history-panel .station-record-item:hover { background: var(--tint); }
+.station-record-date { font-weight: bold; color: var(--accent); margin-bottom: 10px; font-size: 14px; }
+.station-record-date::before {
+    content: ""; position: absolute; left: -7px; top: 14px; width: 8px; height: 8px;
+    border-radius: 50%; background: var(--paper); border: 2px solid var(--accent);
+}
+.station-record-note { color: var(--muted); }
+#more-days { margin-top: 14px; }

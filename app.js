@@ -304,9 +304,10 @@ function syncStationMarkers(stationId) {
     if (!mapLayer) return;
 
     mapLayer.querySelectorAll(".station-group").forEach(group => {
-        if (group.getAttribute("data-station-id") !== stationId) return;
+        const id = group.getAttribute("data-station-id");
+        if (stationId && id !== stationId) return;
 
-        const visited = visitedStations.has(stationId);
+        const visited = visitedStations.has(id);
         group.querySelector(".station-marker")?.classList.toggle("visited", visited);
         group.setAttribute("aria-pressed", String(visited));
     });
@@ -788,7 +789,163 @@ function findJourney(start, end, fewStops) {
     return null;
 }
 
+const favoriteKey = "guangzhouMetroFavorites";
+let favorites = new Set();
+try {
+    const ids = JSON.parse(localStorage.getItem(favoriteKey));
+    if (Array.isArray(ids)) favorites = new Set(ids.filter(id => typeof id === "string"));
+} catch { /* 未启用本地存储时仍可浏览地图 */ }
+let focusedStation = null;
+let visibleDays = 5;
+let routeIds = [];
+let batchChoices = [];
+
+function updateStars() {
+    for (const [key, station] of [["favorite-map", focusedStation], ["favorite-record", editingStation?.station]]) {
+        const star = dashboard(key);
+        star.hidden = !station;
+        if (!station) continue;
+        const saved = favorites.has(station.id);
+        star.textContent = (saved ? "★ 已收藏" : "☆ 收藏") + (key === "favorite-map" ? " " + station.name : "站点");
+        star.setAttribute("aria-pressed", String(saved));
+    }
+}
+
+function setFavorite(station, add) {
+    if (!station) return;
+    const next = new Set(favorites);
+    if (add) next.add(station.id);
+    else next.delete(station.id);
+    try { localStorage.setItem(favoriteKey, JSON.stringify([...next])); }
+    catch { alert("无法保存收藏，请检查浏览器存储空间。"); return; }
+    favorites = next;
+    dashboard("favorite-status").textContent = station.name + (add ? " 已收藏" : " 已取消收藏");
+    renderFavorites();
+}
+function renderFavorites() {
+    updateStars();
+    const list = dashboard("favorites");
+    list.replaceChildren();
+    const stations = [...favorites].reverse().map(id => stopIndex.get(id)).filter(Boolean);
+    dashboard("favorite-count").textContent = stations.length + " 站";
+    if (!stations.length) list.textContent = "收藏不会计入打卡进度。也可以在地图搜索站点后收藏。";
+    for (const station of stations) {
+        const row = document.createElement("div");
+        const locate = document.createElement("button");
+        locate.textContent = station.name + (visitedStations.has(station.id) ? " · 已打卡" : " · 想去");
+        locate.title = "在地图中查看";
+        locate.addEventListener("click", () => {
+            globalThis.location.hash = "map";
+            switchView();
+            focusStation(station.id);
+        });
+        const remove = document.createElement("button");
+        remove.textContent = "取消收藏";
+        remove.setAttribute("aria-label", "取消收藏" + station.name);
+        remove.addEventListener("click", () => setFavorite(station, false));
+        row.append(locate, remove);
+        list.appendChild(row);
+    }
+}
+dashboard("favorite-form").addEventListener("submit", event => {
+    event.preventDefault();
+    const input = dashboard("favorite-input");
+    const station = allStations.find(s => s.name === input.value.trim());
+    if (!station) return dashboard("favorite-status").textContent = "请输入完整站名。";
+    setFavorite(station, true);
+    input.value = "";
+});
+for (const key of ["favorite-map", "favorite-record"]) {
+    dashboard(key).addEventListener("click", () => {
+        const station = key === "favorite-map" ? focusedStation : editingStation?.station;
+        if (station) setFavorite(station, !favorites.has(station.id));
+    });
+}
+
+// 批量打卡和导入共用写入逻辑，写入失败时恢复之前的值。
+function commitRecords(visited, records, stars = favorites) {
+    const writes = [[STORAGE_KEY, [...visited]], [RECORD_STORAGE_KEY, records]];
+    if (stars !== favorites) writes.push([favoriteKey, [...stars]]);
+    const undo = [];
+    try {
+        for (const [key, value] of writes) {
+            const previous = localStorage.getItem(key);
+            localStorage.setItem(key, JSON.stringify(value));
+            undo.push([key, previous]);
+        }
+    } catch {
+        for (const [key, previous] of undo.reverse()) {
+            if (previous === null) localStorage.removeItem(key);
+            else localStorage.setItem(key, previous);
+        }
+        throw new Error("浏览器存储空间不足，未保存。请先导出备份。");
+    }
+    visitedStations = visited;
+    stationRecords = records;
+    favorites = stars;
+    syncStationMarkers();
+    renderStationRecords();
+    updateStatistics(currentStations.length);
+}
+
+function updateBatchCount() {
+    const available = batchChoices.filter(c => !c.input.disabled);
+    const count = available.filter(c => c.input.checked).length;
+    const all = dashboard("batch-all");
+    all.checked = !!count && count === available.length;
+    all.indeterminate = !!count && count < available.length;
+    all.disabled = !available.length;
+    dashboard("batch-confirm").disabled = !count;
+    dashboard("batch-confirm").textContent = available.length ? "确认打卡 " + count + " 站" : "沿途站点已全部打卡";
+}
+function renderBatch() {
+    const list = dashboard("batch-list");
+    list.replaceChildren();
+    const previous = new Map(batchChoices.map(c => [c.id, c.input.checked]));
+    batchChoices = routeIds.map(id => {
+        const input = document.createElement("input");
+        input.type = "checkbox";
+        input.disabled = visitedStations.has(id);
+        input.checked = !input.disabled && (previous.get(id) ?? true);
+        input.addEventListener("change", updateBatchCount);
+        const label = document.createElement("label");
+        const name = document.createElement("span");
+        name.textContent = stopIndex.get(id).name + (input.disabled ? " · 已打卡" : "");
+        label.append(input, name);
+        list.appendChild(label);
+        return {id, input};
+    });
+    updateBatchCount();
+}
+dashboard("batch-all").addEventListener("change", event => {
+    for (const {input} of batchChoices) if (!input.disabled) input.checked = event.target.checked;
+    updateBatchCount();
+});
+dashboard("batch-confirm").addEventListener("click", () => {
+    const date = dashboard("batch-date").value;
+    const status = dashboard("batch-status");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return status.textContent = "请选择打卡日期。";
+    const visited = new Set(visitedStations);
+    const records = {...stationRecords};
+    for (const {id, input} of batchChoices) {
+        if (!input.checked || visited.has(id)) continue;
+        visited.add(id);
+        records[id] = {date, note: ""};
+    }
+    const count = visited.size - visitedStations.size;
+    if (!count) return;
+    try {
+        commitRecords(visited, records);
+        status.textContent = "已新增 " + count + " 站";
+    } catch (error) { status.textContent = error.message; }
+});
+
 function clearJourney() {
+    routeIds = [];
+    batchChoices = [];
+    dashboard("batch").hidden = true;
+    dashboard("batch").open = false;
+    dashboard("batch-status").textContent = "";
     journeyEdges = null;
     journeyPoints = [];
     itinerary.replaceChildren();
@@ -847,6 +1004,11 @@ function planJourney(event) {
         leg.append(heading, stops);
         itinerary.appendChild(leg);
     }
+    routeIds = [...new Set([start.id, ...path.map(n => n.id)])]
+        .filter(id => stopIndex.get(id).status !== "temporarily_closed");
+    dashboard("batch-date").value = getLocalDate();
+    dashboard("batch").hidden = false;
+    renderBatch();
     dashboard("clear-route").hidden = false;
     progressButton.disabled = true;
     refreshSections();
@@ -922,6 +1084,7 @@ async function initializeApp() {
         );
 
         buildNetwork();
+        renderFavorites();
         // 优先显示 1 号线；如果不存在，则显示第一条线路
         if (!allLines.some(line => line.id === currentLineId)) {
             currentLineId = allLines[0].id;
@@ -1161,6 +1324,10 @@ function endMapDrag(event) {
 
 // 显示所有站点的历史打卡记录
 function renderStationRecords() {
+    if (stopIndex.size) renderFavorites();
+    if (routeIds.length) renderBatch();
+    dashboard("day-count").textContent = "";
+    dashboard("more-days").hidden = true;
     stationRecordList.replaceChildren();
     const recent = dashboard("recent");
     recent.replaceChildren();
@@ -1188,23 +1355,30 @@ function renderStationRecords() {
             .localeCompare(stationRecords[a].date || "");
     });
 
-    recordIds.forEach(id => {
+    const days = new Map();
+    for (const id of recordIds) {
+        const date = stationRecords[id].date;
+        if (!days.has(date)) days.set(date, []);
+        days.get(date).push(id);
+    }
+    dashboard("day-count").textContent = days.size + " 天 · " + recordIds.length + " 站";
+    dashboard("more-days").hidden = days.size <= 5;
+    dashboard("more-days").textContent = visibleDays >= days.size ? "收起" : "显示更早的足迹";
+    for (const id of recordIds.slice(0, 3)) {
         const station = allStations.find(item => item.id === id);
+        const row = document.createElement("button");
+        const date = document.createElement("span");
+        date.textContent = stationRecords[id].date || "未填写";
+        row.textContent = station.name;
+        row.appendChild(date);
+        row.addEventListener("click", () => openStationRecord(station, null, null));
+        recent.appendChild(row);
+    }
 
-        // 跳过无法匹配的站点
-        if (!station || !visitedStations.has(id)) return;
-
+    // 日期从新到旧，同一天按写入顺序展示，保留批量打卡的乘车方向。
+    [...days.values()].slice(0, visibleDays).flatMap(day => day.reverse()).forEach(id => {
+        const station = allStations.find(item => item.id === id);
         const record = stationRecords[id];
-        if (recent.children.length < 3) {
-            const row = document.createElement("button");
-            const date = document.createElement("span");
-            date.textContent = record.date || "未填写";
-            row.textContent = station.name;
-            row.appendChild(date);
-            row.addEventListener("click", () => openStationRecord(station, null, null));
-            recent.appendChild(row);
-        }
-
         const item = document.createElement("button");
         item.className = "station-record-item";
 
@@ -1214,13 +1388,16 @@ function renderStationRecords() {
 
         const date = document.createElement("div");
         date.className = "station-record-date";
-        date.textContent = `打卡日期：${record.date || "未填写"}`;
+        const day = days.get(record.date);
+        date.textContent = (record.date || "未填写") + " · " + day.length + " 站";
 
         const note = document.createElement("div");
         note.className = "station-record-note";
         note.textContent = record.note || "暂无备注";
 
-        item.append(name, date, note);
+        if (day[0] === id) item.appendChild(date);
+        item.appendChild(name);
+        if (record.note) item.appendChild(note);
 
         // 点击历史记录，重新打开编辑窗口
         item.addEventListener("click", () => {
@@ -1231,8 +1408,13 @@ function renderStationRecords() {
     });
 }
 // 打开站点记录窗口
+dashboard("more-days").addEventListener("click", () => {
+    visibleDays = dashboard("more-days").textContent === "收起" ? 5 : visibleDays + 5;
+    renderStationRecords();
+});
 function openStationRecord(station, marker, group) {
     editingStation = { station, marker, group };
+    updateStars();
 
     const record = stationRecords[station.id] || {};
 
@@ -1297,6 +1479,8 @@ function renderLineSegments(line, layout, stationMap, append, drawnStations = ne
 }
 
 function renderSelectedLine(stationMap) {
+    focusedStation = null;
+    updateStars();
     const line = allLines.find(
         item => item.id === currentLineId
     );
@@ -1337,6 +1521,8 @@ function renderSelectedLine(stationMap) {
 }
 // 绘制全部线路
 function renderAllLines(stationMap) {
+    focusedStation = null;
+    updateStars();
     // 合并所有线路的站点，并按 ID 去重
     const stationIds = new Set(
         allLines.flatMap(line => line.stationIds)
@@ -1499,6 +1685,8 @@ function focusStation(id) {
     mapLayer.querySelectorAll(".search-highlight").forEach(item => item.classList.remove("search-highlight"));
     const group = [...mapLayer.querySelectorAll(".station-group")]
         .find(item => item.getAttribute("data-station-id") === id);
+    focusedStation = station;
+    updateStars();
     group?.classList.add("search-highlight");
     group?.scrollIntoView({ behavior: "smooth", block: "center", inline: "center" });
     group?.focus({ preventScroll: true });
@@ -1746,6 +1934,9 @@ function validateBackup(data) {
     if (!data || data.format !== "guangzhou-metro-backup" || data.version !== 1 ||
         !Array.isArray(data.visited) || !data.records || typeof data.records !== "object" ||
         Array.isArray(data.records)) throw new Error("不是支持的广州地铁备份文件。");
+    if (data.favorites !== undefined && (!Array.isArray(data.favorites) ||
+        data.favorites.some(id => typeof id !== "string" || id.length > 100)))
+        throw new Error("收藏列表格式不正确。");
     if (data.visited.some(id => typeof id !== "string" || id.length > 100))
         throw new Error("站点列表格式不正确。");
     for (const record of Object.values(data.records)) {
@@ -1760,6 +1951,7 @@ function validateBackup(data) {
 
 document.getElementById("export-records").addEventListener("click", () => {
     const backup = { format: "guangzhou-metro-backup", version: 1,
+        favorites: [...favorites],
         exportedAt: new Date().toISOString(), visited: [...visitedStations], records: stationRecords };
     const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" }));
     const link = document.createElement("a");
@@ -1789,24 +1981,12 @@ document.getElementById("backup-file").addEventListener("change", async event =>
                 ? { date: data.records[id].date, note: data.records[id].note }
                 : { date: getLocalDate(), note: "" };
         }
-        const oldVisited = localStorage.getItem(STORAGE_KEY);
-        const oldRecords = localStorage.getItem(RECORD_STORAGE_KEY);
-        try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify([...merged]));
-            localStorage.setItem(RECORD_STORAGE_KEY, JSON.stringify(records));
-        } catch (error) {
-            if (oldVisited === null) localStorage.removeItem(STORAGE_KEY);
-            else localStorage.setItem(STORAGE_KEY, oldVisited);
-            if (oldRecords === null) localStorage.removeItem(RECORD_STORAGE_KEY);
-            else localStorage.setItem(RECORD_STORAGE_KEY, oldRecords);
-            throw new Error("浏览器存储空间不足，未导入。请先导出备份。");
-        }
-        visitedStations = merged;
-        stationRecords = records;
-        allStations.forEach(station => syncStationMarkers(station.id));
-        renderStationRecords();
-        updateStatistics(currentStations.length);
+        const stars = new Set(favorites);
+        for (const id of data.favorites || []) if (known.has(id)) stars.add(id);
+        const newStars = stars.size - favorites.size;
+        commitRecords(merged, records, stars);
         status.textContent = `已合并 ${added} 个新打卡站点，保留已有记录。` +
+            (newStars ? ` 新增收藏 ${newStars} 站。` : "") +
             (skipped ? ` ${skipped} 个未收录站点已跳过。` : "");
     } catch (error) { status.textContent = `导入失败：${error.message}`; }
     finally { event.target.value = ""; }
