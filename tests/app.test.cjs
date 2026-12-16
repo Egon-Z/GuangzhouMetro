@@ -116,6 +116,53 @@ test('站点长按只开快捷菜单，拖动或松手后不误触，线路点�
     assert.ok(!path.classList.contains('emphasized'));
 });
 
+test('点击画布或轻触居中留白取消高亮，保留筛选和规划路线', async () => {
+    const app = await createApp(), svg = app.get('metro-map');
+    const path = svg.querySelector('.metro-line');
+    const filter = app.get('station-filter');
+    filter.value = 'unvisited';
+    await filter.fire('change');
+    const mouse = {button:0, pointerId:1, pointerType:'mouse', clientX:30, clientY:50};
+    const tap = async (target, event) => {
+        await target.fire('pointerdown', event);
+        await target.fire('pointerup', {...event, type:'pointerup'});
+    };
+    for (const surface of [svg, svg.parentElement]) {
+        await tap(svg, {...mouse, target:path});
+        assert.ok(path.classList.contains('emphasized'));
+        await tap(surface, {...mouse, pointerType:surface === svg ? 'mouse' : 'touch'});
+        assert.ok(!path.classList.contains('emphasized'));
+        assert.ok(app.get('highlight-clear').hidden);
+        assert.equal(filter.value, 'unvisited');
+    }
+    await planBatch(app, '坑口', '黄沙');
+    await tap(svg, mouse);
+    assert.equal(app.get('clear-route').hidden, false);
+    assert.ok(app.get('itinerary').children.length);
+});
+
+test('拖动、双指缩放、取消手势和点击站点均不清除线路高亮', async () => {
+    const app = await createApp(), svg = app.get('metro-map');
+    await app.get('map-line-legend').children[0].click();
+    const touch = {button:0,pointerId:1,pointerType:'touch',clientX:20,clientY:20};
+    const second = {...touch, pointerId:2,clientX:70,isPrimary:false};
+    const up = e => svg.fire('pointerup',{...e,type:'pointerup'});
+    await svg.fire('pointerdown',touch);
+    await svg.fire('pointermove',{...touch,clientX:42});
+    await up(touch);
+    await svg.fire('pointerdown',touch);
+    await svg.fire('pointerdown',second);
+    await svg.fire('pointermove',{...second,clientX:90});
+    await up(second);
+    await up(touch);
+    await svg.fire('pointerdown',touch);
+    await svg.fire('pointercancel',{...touch,type:'pointercancel'});
+    const station = {...touch, target:app.group(app.station('坑口').id),pointerType:'mouse'};
+    await svg.fire('pointerdown',station);
+    await up(station);
+    assert.equal(app.get('highlight-clear').hidden,false);
+});
+
 async function planBatch(app, from, to) {
     app.get('origin').value = from;
     app.get('destination').value = to;

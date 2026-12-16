@@ -1454,8 +1454,12 @@ function moveFinger(event) {
 
 function startMapDrag(event) {
     const track = event.target?.getAttribute?.("data-track");
-    pressedTrack = track && !fingers.size && displayMode === "all" && event.button === 0
-        ? {id:track, x:event.clientX, y:event.clientY, pointer:event.pointerId} : null;
+    const blank = event.target === metroMap || event.target === metroMap.parentElement;
+    const canTap = (track || (blank && highlightId)) && !fingers.size &&
+        displayMode === "all" && event.button === 0 && event.isPrimary !== false;
+    pressedTrack = canTap ? {
+        id: track || "", x: event.clientX, y: event.clientY, pointer: event.pointerId
+    } : null;
     if (event.pointerType === "touch") {
         if (!fingers.size) suppressTapUntil = 0;
         const finger = {x:event.clientX, y:event.clientY, moved:false};
@@ -1485,7 +1489,7 @@ function startMapDrag(event) {
     dragOriginX = mapTranslateX;
     dragOriginY = mapTranslateY;
 
-    metroMap.setPointerCapture(event.pointerId);
+    (event.currentTarget || metroMap).setPointerCapture(event.pointerId);
 }
 
 // 拖动地图
@@ -1511,7 +1515,8 @@ function moveMap(event) {
 
 // 结束拖动
 function endMapDrag(event) {
-    if (pressedTrack && event.type === "pointerup" && event.pointerId === pressedTrack.pointer)
+    if (pressedTrack && event.type === "pointerup" && event.pointerId === pressedTrack.pointer &&
+        Math.hypot(event.clientX - pressedTrack.x, event.clientY - pressedTrack.y) <= 5)
         highlightLine(pressedTrack.id);
     pressedTrack = null;
     if (event.pointerType === "touch") {
@@ -1816,11 +1821,17 @@ globalThis.addEventListener?.("hashchange", switchView);
 switchView();
 initializeApp();
 metroMap.addEventListener("wheel", handleMapWheel, { passive: false });
-metroMap.addEventListener("pointerdown", startMapDrag);
-metroMap.addEventListener("pointermove", moveMap);
-metroMap.addEventListener("pointerup", endMapDrag);
-metroMap.addEventListener("pointercancel", endMapDrag);
-metroMap.addEventListener("lostpointercapture", endMapDrag);
+// 居中时，画布上下的留白属于外层容器。只转交直接落在留白处的事件。
+const mapBox = metroMap.parentElement;
+for (const [type, handler] of [
+    ["pointerdown", startMapDrag], ["pointermove", moveMap], ["pointerup", endMapDrag],
+    ["pointercancel", endMapDrag], ["lostpointercapture", endMapDrag]
+]) {
+    metroMap.addEventListener(type, handler);
+    mapBox.addEventListener(type, event => {
+        if (event.target === mapBox) handler(event);
+    });
+}
 // 保存日期和备注
 saveRecordButton.addEventListener("click", () => {
     if (!editingStation) return;
