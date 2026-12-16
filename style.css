@@ -134,7 +134,7 @@ main {
 
 
 /* 地铁线路 */
-.metro-line {
+.metro-line, .highlight-track {
     fill: none;
     vector-effect: non-scaling-stroke;
     stroke-width: var(--route-width, 1.35px);
@@ -695,7 +695,7 @@ header { background: var(--paper); color: var(--ink); padding: 16px 0; border-bo
 .dark .map-toolbar button:disabled { opacity: .55; }
 .dark .map-container { background: #202f42; --map-background: #202f42; --station-label-color: #f5f8ff; }
 .dark .metro-line-separation { stroke: #202f42; }
-.dark .metro-line, .dark .progress-section { filter: brightness(1.35); }
+.dark .metro-line, .dark .progress-section, .dark .highlight-track { filter: brightness(1.35); }
 .dark .hub-name { fill: #f5f8ff; }
 .dark :is(.hint,.map-key,.map-line-legend li,.line-selector label,#map-zoom-level,.station-record-date,.station-record-note,.station-record-empty,.record-hint,.line-stat-info span:last-child) { color: var(--muted); }
 .dark :is(.station-record-name,.record-section summary,#station-record-dialog label) { color: var(--ink); }

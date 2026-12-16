@@ -116,6 +116,35 @@ test('站点长按只开快捷菜单，拖动或松手后不误触，线路点�
     assert.ok(!path.classList.contains('emphasized'));
 });
 
+test('共线段高亮在所有描边上方、站点下方，切换线路和清除后不残留', async () => {
+    const app = await createApp(), svg = app.get('metro-map');
+    const layer = svg.querySelector('.map-layer');
+    const top = layer.querySelector('.highlight-layer');
+    const tracks = layer.querySelectorAll('.metro-line');
+    const rank = node => layer.children.indexOf(node);
+    assert.equal(top.getAttribute('pointer-events'), 'none');
+    for (const selector of ['.metro-line', '.metro-line-separation', '.progress-section']) {
+        assert.ok(layer.querySelectorAll(selector).every(item => rank(item) < rank(top)));
+    }
+    assert.ok(rank(top) < rank(layer.querySelector('.station-group')));
+    const lines = app.evaluate('allLines');
+    const legend = app.get('map-line-legend');
+    for (const [index, line] of lines.entries()) {
+        await legend.children[index].click();
+        const paths = tracks.filter(p => p.getAttribute('data-track') === line.id);
+        assert.ok(paths.length);
+        assert.deepEqual(top.children.map(p => p.getAttribute('d')), paths.map(p => p.getAttribute('d')));
+        assert.ok(top.children.every(p => p.getAttribute('stroke') === line.color));
+        if (['line_1','line_3'].includes(line.id)) {
+            // 体育西路以东的重叠段，两条线都必须用自己的颜色完整绘制。
+            assert.ok(top.children.some(p => p.getAttribute('d').includes('4668 2529')));
+        }
+    }
+    await app.get('highlight-clear').click();
+    assert.equal(top.children.length, 0);
+    assert.equal(layer.querySelectorAll('.metro-line').length, tracks.length);
+});
+
 test('点击画布或轻触居中留白取消高亮，保留筛选和规划路线', async () => {
     const app = await createApp(), svg = app.get('metro-map');
     const path = svg.querySelector('.metro-line');

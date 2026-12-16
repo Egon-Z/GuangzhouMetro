@@ -812,10 +812,18 @@ function refreshMapOptions() {
     }
     dashboard("filter-clear").hidden = mode === "all";
     dashboard("filter-clear").textContent = filterLabels[mode] + " " + count + " 站 ×";
+    // 后绘制线路的白色描边会遮住共线段。把选中线路重绘在轨道之上、站点之下。
+    const foreground = mapLayer.querySelector(".highlight-layer");
+    foreground?.replaceChildren();
     for (const path of mapLayer.querySelectorAll(".metro-line")) {
         const selected = path.getAttribute("data-track") === highlightId;
         path.classList.toggle("dimmed", !!active && !selected);
         path.classList.toggle("emphasized", !!active && selected);
+        if (active && selected) {
+            foreground.appendChild(createSvgElement("path", {
+                class: "highlight-track emphasized", d: path.getAttribute("d"), stroke: active.color
+            }));
+        }
     }
     for (const {path,lineId} of sections)
         path.classList.toggle("dimmed", !!active && lineId !== highlightId);
@@ -1763,6 +1771,10 @@ function renderAllLines(stationMap) {
     allLines.forEach(line => {
         renderLineSegments(line, layout, stationMap, true, drawnStations);
     });
+    // 保留底图的点击目标和顺序，避免共线处只能选中当前高亮的线路。
+    mapLayer.insertBefore(createSvgElement("g", {
+        class: "highlight-layer", "aria-hidden": "true", "pointer-events": "none"
+    }), mapLayer.querySelector(".station-group"));
 
     metroMap.setAttribute("viewBox", layout.viewBox);
     placeStationLabels();
