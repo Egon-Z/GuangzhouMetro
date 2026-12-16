@@ -223,8 +223,8 @@ main {
     stroke-width: 3.5;
 }
 
-/* 键盘聚焦 */
-.station-group:focus-visible {
+/* 站点用圆点提示焦点，避免浏览器框住站名和引线。 */
+#metro-map .station-group:focus {
     outline: none;
 }
 
