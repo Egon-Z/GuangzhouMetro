@@ -98,6 +98,8 @@ function saveVisitedStations() {
 const progressButton = document.getElementById("route-progress");
 progressButton.setAttribute("aria-pressed", "true");
 let sections = [];
+let journeyEdges = null;
+let journeyPoints = [];
 progressButton.addEventListener("click", () => {
     progressButton.setAttribute("aria-pressed", String(progressButton.getAttribute("aria-pressed") !== "true"));
     refreshSections();
@@ -106,13 +108,14 @@ progressButton.addEventListener("click", () => {
 function refreshSections() {
     const enabled = progressButton.getAttribute("aria-pressed") === "true";
     let count = 0;
-    for (const {from, to, path} of sections) {
+    for (const {from, to, path, lineId} of sections) {
         const complete = visitedStations.has(from) && visitedStations.has(to);
         if (complete) count++;
-        path.setAttribute("display", enabled && complete ? "inline" : "none");
+        const lit = journeyEdges ? journeyEdges.has([lineId,from,to].join(":")) : enabled && complete;
+        path.setAttribute("display", lit ? "inline" : "none");
     }
-    metroMap.classList.toggle("show-progress", enabled && count > 0);
-    document.getElementById("route-summary").textContent =
+    metroMap.classList.toggle("show-progress", !!journeyEdges || enabled && count > 0);
+    document.getElementById("route-summary").textContent = journeyEdges ? "正在显示规划路线" :
         `已点亮 ${count} / ${sections.length} 段 · 相邻两站均打卡即点亮`;
 }
 
@@ -701,9 +704,13 @@ function renderMetroMap(stations, layout, line, append = false, drawnStations = 
             }));
         }
         group.appendChild(marker);
+        group.appendChild(createSvgElement("circle", {
+            cx:x, cy:y, r:18, fill:"transparent", class:"station-hit"
+        }));
         group.appendChild(label);
 
-        group.addEventListener("click", () => {
+        group.addEventListener("click", event => {
+            if (event.detail && Date.now() < suppressTapUntil) return;
             toggleStation(station, marker, group);
         });
 
@@ -723,6 +730,142 @@ function renderMetroMap(stations, layout, line, append = false, drawnStations = 
 
 // 读取线路和车站数据
 
+
+// 图节点区分到达线路及支线，避免提前丢弃后续无需换乘的走法。
+const stopIndex = new Map();
+const network = new Map();
+const originInput = dashboard("origin");
+const destinationInput = dashboard("destination");
+const itinerary = dashboard("itinerary");
+
+function buildNetwork() {
+    for (const station of allStations) {
+        stopIndex.set(station.id, station);
+        network.set(station.id, []);
+        if (station.status === "temporarily_closed") continue;
+        const option = document.createElement("option");
+        option.value = station.name;
+        dashboard("stops").appendChild(option);
+    }
+    for (const line of allLines) {
+        for (const segment of line.segments || [line.stationIds]) {
+            for (let i = 1; i < segment.length; i++) {
+                const a = segment[i-1], b = segment[i];
+                network.get(a).push({to:b, line, segment});
+                network.get(b).push({to:a, line, segment});
+            }
+        }
+    }
+}
+
+function findJourney(start, end, fewStops) {
+    const queue = [{id:start, changes:0, stops:0, previous:null}];
+    const seen = new Set();
+    const compare = (a,b) => fewStops
+        ? a.stops - b.stops || a.changes - b.changes
+        : a.changes - b.changes || a.stops - b.stops;
+    while (queue.length) {
+        queue.sort(compare);
+        const node = queue.shift();
+        const key = node.id + ":" + node.line?.id + ":" + node.segment?.[0];
+        if (seen.has(key)) continue;
+        seen.add(key);
+        if (node.id === end) return node;
+        for (const {to, line, segment} of network.get(node.id)) {
+            const change = node.segment && node.segment !== segment;
+            if (change && stopIndex.get(node.id).status === "temporarily_closed") continue;
+            queue.push({id:to, line, segment, previous:node,
+                changes:node.changes + (change ? 1 : 0),
+                stops:node.stops + (stopIndex.get(to).status === "temporarily_closed" ? 0 : 1)});
+        }
+    }
+    return null;
+}
+
+function clearJourney() {
+    journeyEdges = null;
+    journeyPoints = [];
+    itinerary.replaceChildren();
+    dashboard("clear-route").hidden = true;
+    progressButton.disabled = false;
+    refreshSections();
+}
+dashboard("clear-route").addEventListener("click", clearJourney);
+dashboard("swap").addEventListener("click", () => {
+    [originInput.value, destinationInput.value] = [destinationInput.value, originInput.value];
+    clearJourney();
+});
+dashboard("journey").addEventListener("input", clearJourney);
+
+function planJourney(event) {
+    event.preventDefault();
+    clearJourney();
+    const readStop = input => allStations.find(s => s.name === input.value.trim());
+    const start = readStop(originInput), end = readStop(destinationInput);
+    if (!start || !end) return itinerary.textContent = "请从候选列表选择完整站名。";
+    if (start === end) return itinerary.textContent = "起点和终点相同，请更换一站。";
+    if ([start,end].some(s => s.status === "temporarily_closed"))
+        return itinerary.textContent = "暂时停用的站点不能作为起点或终点。";
+    const result = findJourney(start.id, end.id, dashboard("preference").value === "stops");
+    if (!result) return itinerary.textContent = "当前线路数据中没有可达路线。";
+    if (displayMode !== "all") {
+        displayModeSelect.value = "all";
+        displayModeSelect.dispatchEvent(new Event("change"));
+    }
+    const path = [];
+    for (let n = result; n.previous; n = n.previous) path.unshift(n);
+    journeyEdges = new Set();
+    const legs = [];
+    for (const n of path) {
+        const from = n.previous.id;
+        journeyEdges.add([n.line.id, from, n.id].join(":"));
+        journeyEdges.add([n.line.id, n.id, from].join(":"));
+        if (legs.at(-1)?.segment !== n.segment)
+            legs.push({line:n.line,segment:n.segment, names:[stopIndex.get(from).name]});
+        const station = stopIndex.get(n.id);
+        if (station.status !== "temporarily_closed") legs.at(-1).names.push(station.name);
+    }
+    const summary = document.createElement("strong");
+    summary.textContent = start.name + " 至 " + end.name + "　" + result.stops + " 站 · " +
+        (result.changes ? "换乘 " + result.changes + " 次" : "直达");
+    itinerary.appendChild(summary);
+    for (const [i, {line, names}] of legs.entries()) {
+        const leg = document.createElement("details");
+        leg.style.setProperty("--line", line.color);
+        const heading = document.createElement("summary");
+        const action = !i ? "乘坐" : legs[i-1].line === line ? "切换主支线" : "换乘";
+        heading.textContent = names[0] + " " + action + " " + line.name + " 至 " +
+            names.at(-1) + " · " + (names.length - 1) + " 站";
+        const stops = document.createElement("p");
+        stops.textContent = names.join(" · ");
+        leg.append(heading, stops);
+        itinerary.appendChild(leg);
+    }
+    dashboard("clear-route").hidden = false;
+    progressButton.disabled = true;
+    refreshSections();
+    // 站间弯道可能超出站点范围，取完整路径包围盒。
+    journeyPoints = sections.filter(s => journeyEdges.has([s.lineId,s.from,s.to].join(":")))
+        .flatMap(s => s.points);
+    frameJourney();
+}
+
+function frameJourney() {
+    fitMap();
+    const box = metroMap.parentElement;
+    const view = metroMap.viewBox.baseVal;
+    const xs = journeyPoints.map(p => p.x), ys = journeyPoints.map(p => p.y);
+    const left = Math.min(...xs), top = Math.min(...ys);
+    const width = Math.max(...xs) - left, height = Math.max(...ys) - top;
+    const availableHeight = expandedMap ? box.clientHeight : Math.min(620, globalThis.innerHeight * .62);
+    const scale = Math.min(1, (box.clientWidth - 96) / Math.max(1, width),
+        (availableHeight - 96) / Math.max(1, height));
+    resizeMap(view.width * scale);
+    const actual = metroMap.getBoundingClientRect().width / view.width;
+    box.scrollTo(Math.max(0, (left + width/2 - view.x) * actual + 12 - box.clientWidth/2),
+        Math.max(0, (top + height/2 - view.y) * actual + 12 - box.clientHeight/2));
+}
+dashboard("journey").addEventListener("submit", planJourney);
 
 async function initializeApp() {
     try {
@@ -772,6 +915,7 @@ async function initializeApp() {
             allStations.map(station => [station.id, station])
         );
 
+        buildNetwork();
         // 优先显示 1 号线；如果不存在，则显示第一条线路
         if (!allLines.some(line => line.id === currentLineId)) {
             currentLineId = allLines[0].id;
@@ -812,6 +956,7 @@ async function initializeApp() {
         }
 
         displayModeSelect.addEventListener("change", () => {
+            if (journeyEdges) clearJourney();
             updateDisplayMode();
             mapScale = 1;
             mapTranslateX = 0;
@@ -910,8 +1055,58 @@ let dragOriginX = 0;
 let dragOriginY = 0;
 
 // 开始拖动地图
+const fingers = new Map();
+let suppressTapUntil = 0;
+let expandedMap = false;
+const stage = dashboard("map-stage");
+const fullscreen = dashboard("fullscreen");
+
+function toggleMapStage() {
+    if (!mapLayer) return;
+    const relative = metroMap.getBoundingClientRect().width / getFitMapWidth();
+    expandedMap = !expandedMap;
+    stage.classList.toggle("expanded", expandedMap);
+    dashboard("page").classList.toggle("map-open", expandedMap);
+    fullscreen.textContent = expandedMap ? "退出全屏" : "全屏";
+    fullscreen.setAttribute("aria-pressed", String(expandedMap));
+    if (journeyEdges) frameJourney();
+    else if (relative < 1.01) fitMap();
+    else resizeMap(relative * getFitMapWidth());
+    fullscreen.focus({preventScroll:true});
+}
+fullscreen.addEventListener("click", toggleMapStage);
+document.addEventListener("keyup", event => {
+    if (event.key === "Escape" && expandedMap && !recordDialog.open) toggleMapStage();
+});
+
+function gesture() {
+    const [a,b] = fingers.values();
+    if (!b) return {x:a.x, y:a.y, distance:0};
+    return {x:(a.x+b.x)/2, y:(a.y+b.y)/2, distance:Math.hypot(a.x-b.x,a.y-b.y)};
+}
+function moveFinger(event) {
+    const finger = fingers.get(event.pointerId);
+    if (!finger) return;
+    if (!finger.moved && Math.hypot(event.clientX-finger.x,event.clientY-finger.y) < 5) return;
+    const before = gesture();
+    Object.assign(finger, {x:event.clientX, y:event.clientY, moved:true});
+    const after = gesture();
+    const box = metroMap.parentElement;
+    if (before.distance > 4 && after.distance > 4) zoomMap(after.distance / before.distance, before);
+    const dy = before.y - after.y;
+    const oldTop = box.scrollTop;
+    box.scrollLeft += before.x - after.x;
+    box.scrollTop += dy;
+    if (!expandedMap && fingers.size === 1 && box.scrollTop === oldTop) globalThis.scrollBy?.(0, dy);
+}
+
 function startMapDrag(event) {
-    if (event.pointerType === "touch") return;
+    if (event.pointerType === "touch") {
+        if (!fingers.size) suppressTapUntil = 0;
+        fingers.set(event.pointerId, {x:event.clientX, y:event.clientY, moved:false});
+        if (fingers.size > 1) for (const finger of fingers.values()) finger.moved = true;
+        return;
+    }
     // 点击站点时不启动拖动，避免影响站点打卡
     if (event.target.closest(".station-group")) return;
 
@@ -930,6 +1125,7 @@ function startMapDrag(event) {
 
 // 拖动地图
 function moveMap(event) {
+    if (event.pointerType === "touch") return moveFinger(event);
     if (!isDraggingMap) return;
 
     const rect = metroMap.getBoundingClientRect();
@@ -948,7 +1144,12 @@ function moveMap(event) {
 }
 
 // 结束拖动
-function endMapDrag() {
+function endMapDrag(event) {
+    if (event.pointerType === "touch") {
+        if (fingers.get(event.pointerId)?.moved) suppressTapUntil = Date.now() + 450;
+        fingers.delete(event.pointerId);
+        return;
+    }
     isDraggingMap = false;
 }
 
@@ -1042,7 +1243,7 @@ function addSections(ids, points, layout, line) {
             stroke: line.color, "aria-hidden": "true"
         });
         mapLayer.insertBefore(path, firstStation);
-        sections.push({from: ids[i-1], to: ids[i], path});
+        sections.push({from: ids[i-1], to: ids[i], path, lineId:line.id, points:part});
     }
 }
 
@@ -1212,6 +1413,7 @@ closeRecordButton.addEventListener("click", () => {
 });
 
 function focusStation(id) {
+    if (journeyEdges) clearJourney();
     const station = allStations.find(item => item.id === id);
     if (!station) return;
     if (!currentStations.some(item => item.id === id)) {
@@ -1251,6 +1453,7 @@ function resizeMap(width, anchor) {
     const localY = point.y - rect.top;
     metroMap.style.minWidth = "0";
     metroMap.style.width = `${targetWidth}px`;
+    metroMap.style.setProperty("--drawing-height", (targetWidth * metroMap.viewBox.baseVal.height / metroMap.viewBox.baseVal.width) + "px");
     const newRect = metroMap.getBoundingClientRect();
     container.scrollLeft = Math.max(0, container.scrollLeft + newRect.left + localX * ratio - point.x);
     container.scrollTop = Math.max(0, container.scrollTop + newRect.top + localY * ratio - point.y);
@@ -1275,7 +1478,8 @@ function getFitMapWidth() {
     const container = metroMap.parentElement;
     const box = metroMap.viewBox.baseVal;
     const availableWidth = Math.max(1, container.clientWidth - 24);
-    const availableHeight = Math.max(240, Math.min(600, (globalThis.innerHeight || 960) * 0.65) - 24);
+    const availableHeight = expandedMap ? Math.max(1, container.clientHeight - 24)
+        : Math.max(240, Math.min(600, (globalThis.innerHeight || 960) * 0.65) - 24);
     return Math.min(availableWidth, availableHeight * box.width / box.height);
 }
 

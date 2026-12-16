@@ -4,6 +4,58 @@ const { createApp, data, read } = require('./helpers/app-harness.cjs');
 const VISITED = 'guangzhouMetroVisited';
 const RECORDS = 'guangzhouMetroRecords';
 
+test('路线偏好和高亮同步，退出恢复足迹，不写入打卡', async () => {
+    const app = await createApp();
+    app.get('origin').value = '公园前';
+    app.get('destination').value = '广州南站';
+    const lit = () => app.get('metro-map').querySelectorAll('.progress-section')
+        .filter(p => p.getAttribute('display') === 'inline').length;
+    await app.get('journey').fire('submit');
+    assert.match(app.get('itinerary').children[0].textContent, /12 站 · 直达/);
+    assert.equal(lit(), 12);
+    app.get('preference').value = 'stops';
+    await app.get('journey').fire('submit');
+    assert.match(app.get('itinerary').children[0].textContent, /10 站 · 换乘 1 次/);
+    assert.equal(lit(), 10);
+    await app.get('clear-route').click();
+    assert.equal(lit(), 0);
+    assert.equal(app.storage.values.has(VISITED), false);
+});
+
+test('环线可过首尾，12号线不跨未通段，支线标明衔接，停用站不可选', async () => {
+    const app = await createApp();
+    const plan = async (a,b) => {
+        app.get('origin').value = a;
+        app.get('destination').value = b;
+        await app.get('journey').fire('submit');
+        return app.get('itinerary').children[0]?.textContent || app.get('itinerary').textContent;
+    };
+    assert.match(await plan('大塘','龙潭'), /1 站 · 直达/);
+    assert.match(await plan('广州体育馆','二沙岛'), /换乘/);
+    assert.match(await plan('太平','红卫'), /换乘 1 次/);
+    assert.match(await plan('机场南','机场北'), /停用/);
+    assert.match(await plan('机场北','高增'), /1 站 · 直达/);
+});
+
+test('双指张合与按钮共用缩放边界，结束手势不误触打卡，全屏可退出', async () => {
+    const app = await createApp(), svg = app.get('metro-map');
+    const touch = (type, pointerId, clientX) => svg.fire(type,{pointerType:'touch',pointerId,clientX,clientY:200});
+    await app.get('fullscreen').click();
+    const width = svg.getBoundingClientRect().width;
+    await touch('pointerdown',1,200);
+    await touch('pointerdown',2,300);
+    await touch('pointermove',2,400);
+    assert.equal(svg.getBoundingClientRect().width,width * 2);
+    await touch('pointermove',2,260);
+    assert.equal(svg.getBoundingClientRect().width,width);
+    await touch('pointerup',1,200);
+    await touch('pointercancel',2,260);
+    await app.group('xilang').fire('click',{detail:1});
+    assert.ok(!app.get('station-record-dialog').open);
+    await app.get('fullscreen').click();
+    assert.equal(app.get('fullscreen').getAttribute('aria-pressed'),'false');
+});
+
 test('日历按日期去重统计换乘站，支持闰日、跨年和修改记录日期', async () => {
     const app = await createApp({storage:{
         [VISITED]: JSON.stringify(['xilang','kengkou']),

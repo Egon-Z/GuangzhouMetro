@@ -74,7 +74,22 @@
         <section>
             <!-- 当前线路标题：随线路选择自动更新 -->
             <h2 id="current-line-title">全部线路</h2>
-            <p class="hint">点击站点打卡；拖动或滑动查看地图，使用按钮调整大小。“清晰站名”适合找站，“恢复全图”查看整体。双圈表示换乘站。</p>
+            <p class="hint">点击站点打卡，单指拖动、双指缩放。双圈表示换乘站。</p>
+            <section class="panel planner">
+                <h3>路线规划</h3>
+                <form id="journey" class="map-toolbar">
+                    <input id="origin" list="stops" aria-label="起点" placeholder="起点站" required autocomplete="off">
+                    <button type="button" id="swap" aria-label="交换起点和终点">交换</button>
+                    <input id="destination" list="stops" aria-label="终点" placeholder="终点站" required autocomplete="off">
+                    <datalist id="stops"></datalist>
+                    <select id="preference" aria-label="路线偏好">
+                        <option value="changes">少换乘</option><option value="stops">少站数</option>
+                    </select>
+                    <button type="submit" id="plan">查询路线</button>
+                </form>
+                <div id="itinerary" aria-live="polite"></div>
+                <small>按已收录线路估算，支线切换按一次换乘计算。实际停站和班次请以车站公告为准。</small>
+            </section>
 
 
 
@@ -98,12 +113,15 @@
                 <button type="submit">搜索</button>
             </form>
             <div id="search-results" aria-live="polite"></div>
-            <div class="map-toolbar" aria-label="地图缩放">
+            <div id="map-stage">
+            <div class="map-toolbar zoom-tools" aria-label="地图缩放">
                 <button id="map-zoom-in" type="button" aria-describedby="map-zoom-status" disabled>放大 ＋</button>
                 <button id="map-zoom-out" type="button" aria-describedby="map-zoom-status" disabled>缩小 −</button>
                 <button id="map-fit" type="button">恢复全图</button>
                 <button id="map-readable" type="button">清晰站名</button>
                 <span id="map-zoom-level" title="以完整全图为 100%">缩放 100%</span>
+                <button id="fullscreen" type="button" aria-pressed="false">全屏</button>
+                <button id="clear-route" type="button" hidden>退出路线</button>
             </div>
             <p id="map-zoom-status" class="hint" role="status">地图加载中……</p>
             <div class="map-key" aria-label="站点符号说明">
@@ -115,6 +133,7 @@
             </div>
             <div class="map-container">
                 <svg id="metro-map"></svg>
+            </div>
             </div>
             <ul id="map-line-legend" class="map-line-legend" aria-label="线路颜色图例"></ul>
             

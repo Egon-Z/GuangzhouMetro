@@ -564,7 +564,7 @@ main {
 /* 地铁地图交互 */
 #metro-map {
     cursor: grab;
-    touch-action: pan-x pan-y;
+    touch-action: none;
     user-select: none;
 }
 
@@ -579,6 +579,50 @@ main {
 .map-toolbar button:disabled { background: #f1f5f9; color: #64748b; cursor: not-allowed; }
 #map-zoom-level { font-size: 14px; font-variant-numeric: tabular-nums; color: #475569; }
 .station-group.search-highlight .station-marker { stroke: #7c3aed; stroke-width: 6; }
+
+.planner { margin: 16px 0; }
+.planner small { color: var(--muted); }
+#journey select { padding: 10px; border: 1px solid var(--edge); border-radius: 8px; font: inherit; color: var(--ink); background: var(--paper); }
+#journey #plan,#map-stage #fullscreen { color: white; background: #b71737; border-color: #b71737; }
+#itinerary:not(:empty) { margin: 14px 0; }
+#itinerary details { border-left: 4px solid var(--line); margin-top: 10px; padding: 6px 12px; }
+#itinerary summary { cursor: pointer; }
+#itinerary p { margin-bottom: 0; color: var(--muted); }
+.station-hit { pointer-events: none; }
+.map-open { overflow: hidden; }
+#map-stage .zoom-tools {
+    position: sticky; top: 0; z-index: 3; padding-block: 7px;
+    background: var(--paper); padding-inline: 8px; border-radius: 12px;
+}
+#map-stage #fullscreen { margin-left: auto; }
+#map-stage.expanded {
+    position: fixed; inset: 0; z-index: 20; background: var(--paper);
+    padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+    display: flex; flex-direction: column;
+}
+#map-stage.expanded .zoom-tools { margin: 0; }
+#map-stage.expanded .map-container { flex: 1; min-height: 0; max-height: none; border-radius: 0; }
+#map-stage.expanded #map-zoom-status,.expanded .map-key { display: none; }
+#map-stage.expanded #metro-map { position: relative; top: max(0px, (100% - var(--drawing-height)) / 2); }
+@media (pointer: coarse) {
+    .station-hit { pointer-events: all; }
+}
+@media (max-width: 680px) {
+    #journey { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px; }
+    #journey input { min-width: 0; width: 100%; }
+    #swap { grid-column: 2; grid-row: 1/3; }
+    #map-stage .zoom-tools { gap: 5px; }
+    #map-stage .zoom-tools button { padding: 6px; min-height: 40px; font-size: 14px; }
+    #map-stage #map-zoom-level { font-size: 12px; }
+    #map-stage .map-container { max-height: 65dvh; }
+    #page #station-record-dialog {
+        position: fixed; inset: auto 0 0; margin: 0; width: 100%; max-width: none;
+        max-height: 88dvh; border-radius: 22px 22px 0 0; overflow: auto;
+        padding: 20px 20px calc(20px + env(safe-area-inset-bottom));
+    }
+    #station-record-dialog::before { content: ""; display: block; margin: 0 auto 14px; width: 42px; height: 4px; border-radius: 4px; background: var(--edge); }
+    .record-actions button { min-height: 44px; flex: 1; }
+}
 
 body {
     --paper: #fff;
