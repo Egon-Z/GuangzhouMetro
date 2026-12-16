@@ -3,6 +3,34 @@ const assert = require('node:assert/strict');
 const { createApp, data, read } = require('./helpers/app-harness.cjs');
 const VISITED = 'guangzhouMetroVisited';
 const RECORDS = 'guangzhouMetroRecords';
+
+test('隔站不点亮，补齐中间站亮两段，切换足迹和取消打卡即时更新', async () => {
+    const app = await createApp();
+    const lit = () => app.get('metro-map').querySelectorAll('.progress-section')
+        .filter(p => p.getAttribute('display') === 'inline').length;
+    for (const name of ['西塱','花地湾','坑口']) {
+        await app.group(app.station(name).id).click();
+        await app.get('close-record').click();
+        assert.equal(lit(), name === '坑口' ? 2 : 0);
+    }
+    await app.get('route-progress').click();
+    assert.equal(lit(), 0);
+    await app.get('route-progress').click();
+    assert.equal(lit(), 2);
+    await app.group(app.station('坑口').id).click();
+    await app.get('cancel-visit').click();
+    assert.equal(lit(), 0);
+});
+
+test('全量打卡覆盖所有区间，环线闭合且12号线不跨段', async () => {
+    const ids = data['./data/stations.json'].map(s => s.id);
+    const app = await createApp({storage:{[VISITED]:JSON.stringify(ids)}});
+    assert.match(app.get('route-summary').textContent, /380 \/ 380/);
+    await app.single('line_11');
+    assert.match(app.get('route-summary').textContent, /30 \/ 30/);
+    await app.single('line_12');
+    assert.match(app.get('route-summary').textContent, /16 \/ 16/);
+});
 const backup = (visited = [], records = {}) => ({ format: 'guangzhou-metro-backup', version: 1, visited, records });
 
 test('全图分级显示编号和换乘站，搜索后恢复详细标注，单线路不残留编号', async () => {

@@ -95,7 +95,29 @@ function saveVisitedStations() {
 
 
 // 更新统计
+const progressButton = document.getElementById("route-progress");
+progressButton.setAttribute("aria-pressed", "true");
+let sections = [];
+progressButton.addEventListener("click", () => {
+    progressButton.setAttribute("aria-pressed", String(progressButton.getAttribute("aria-pressed") !== "true"));
+    refreshSections();
+});
+
+function refreshSections() {
+    const enabled = progressButton.getAttribute("aria-pressed") === "true";
+    let count = 0;
+    for (const {from, to, path} of sections) {
+        const complete = visitedStations.has(from) && visitedStations.has(to);
+        if (complete) count++;
+        path.setAttribute("display", enabled && complete ? "inline" : "none");
+    }
+    metroMap.classList.toggle("show-progress", enabled && count > 0);
+    document.getElementById("route-summary").textContent =
+        `已点亮 ${count} / ${sections.length} 段 · 相邻两站均打卡即点亮`;
+}
+
 function updateStatistics(total) {
+    refreshSections();
 
     // 统计当前显示范围内的打卡数量
     const visited = currentStations.filter(
@@ -900,7 +922,36 @@ function openStationRecord(station, marker, group) {
     recordDialog.showModal();
 }
 
+// 路径可能反向、含重复的主线，环线的首尾也可能落在站序中间。
+function addSections(ids, points, layout, line) {
+    const indices = ids.map(id => {
+        const station = layout.stations[id];
+        let best = Infinity, index = -1;
+        points.forEach((p, i) => {
+            const distance = Math.hypot(p.x - station.x, p.y - station.y);
+            if (distance < best) { best = distance; index = i; }
+        });
+        return index;
+    });
+    const firstStation = mapLayer.querySelector(".station-group");
+    for (let i = 1; i < ids.length; i++) {
+        const start = Math.min(indices[i-1], indices[i]);
+        const end = Math.max(indices[i-1], indices[i]);
+        const closed = ids[0] === ids.at(-1);
+        const part = closed && end - start > points.length / 2
+            ? points.slice(end).concat(points.slice(1, start+1))
+            : points.slice(start, end+1);
+        const path = createSvgElement("path", {
+            class: "progress-section", d: roundedRoute(part, []),
+            stroke: line.color, "aria-hidden": "true"
+        });
+        mapLayer.insertBefore(path, firstStation);
+        sections.push({from: ids[i-1], to: ids[i], path});
+    }
+}
+
 function renderLineSegments(line, layout, stationMap, append, drawnStations = new Set()) {
+    if (!append || !drawnStations.size) sections = [];
     const segments = line.segments || [line.stationIds];
 
     segments.forEach((ids, index) => {
@@ -911,8 +962,16 @@ function renderLineSegments(line, layout, stationMap, append, drawnStations = ne
         });
 
         const paths = layout.pathsByLine?.[line.id] || layout.paths;
-        renderMetroMap(stations, { ...layout, pathPoints: paths?.[index] }, line,
+        let pathPoints = paths?.[index];
+        // 3 号线支线原图越过体育西路后重复主线，会盖住已点亮的主线。
+        if (line.id === "line_3" && index === 1 && pathPoints) {
+            const junction = layout.stations[ids[0]];
+            const stop = pathPoints.findIndex(p => p.x === junction.x && p.y === junction.y);
+            if (stop > 0) pathPoints = pathPoints.slice(0, stop + 1);
+        }
+        renderMetroMap(stations, { ...layout, pathPoints }, line,
             append || index > 0, drawnStations);
+        if (pathPoints) addSections(ids, pathPoints, layout, line);
     });
 }
 

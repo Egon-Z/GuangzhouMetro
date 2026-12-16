@@ -71,10 +71,11 @@
             </div>
             <p id="map-zoom-status" class="hint" role="status">地图加载中……</p>
             <div class="map-key" aria-label="站点符号说明">
+                <button id="route-progress" type="button" aria-pressed="true">打卡足迹</button>
+                <span id="route-summary" aria-live="polite"></span>
                 <span><i class="map-key-dot" aria-hidden="true"></i>普通站</span>
                 <span><i class="map-key-dot transfer" aria-hidden="true"></i>换乘站</span>
                 <span><i class="map-key-dot stamped" aria-hidden="true"></i>已打卡</span>
-                <span>线路示意图 · 站名可放大查看</span>
             </div>
             <div class="map-container">
                 <svg id="metro-map"></svg>
