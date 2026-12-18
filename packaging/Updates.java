@@ -66,7 +66,7 @@ public final class Updates {
                 throw new IOException();
             HttpsURLConnection c = (HttpsURLConnection)url.openConnection();
             try {
-                c.setRequestProperty("User-Agent","GuangzhouMetro/3.1.0");
+                c.setRequestProperty("User-Agent","GuangzhouMetro/3.2.0");
                 c.setInstanceFollowRedirects(false);
                 c.setConnectTimeout(12000);
                 c.setReadTimeout(20000);

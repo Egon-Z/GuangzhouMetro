@@ -56,19 +56,6 @@ function loadStationRecords() {
     }
 }
 
-// 保存站点详细记录
-function saveStationRecords() {
-    try {
-        localStorage.setItem(
-            RECORD_STORAGE_KEY,
-            JSON.stringify(stationRecords)
-        );
-    } catch (error) {
-        console.error("保存站点记录失败：", error);
-        alert("站点记录保存失败，请检查浏览器的本地存储设置。");
-    }
-}
-
 // 读取本地打卡记录
 function loadVisitedStations() {
     try {
@@ -1120,9 +1107,14 @@ function undoVisit() {
 dashboard("map-undo").addEventListener("click", undoVisit);
 dashboard("history-undo").addEventListener("click", undoVisit);
 
-function commitRecords(visited, records, stars = favorites, label = "", addedStation = null) {
+function commitRecords(visited, records, stars = favorites, label = "", addedStation = null, nextTrips = trips) {
     const writes = [[STORAGE_KEY, [...visited]], [RECORD_STORAGE_KEY, records]];
     if (stars !== favorites) writes.push([favoriteKey, [...stars]]);
+    if (nextTrips !== trips) writes.push([tripKey, nextTrips]);
+    const pending = label ? Object.entries(stationRecords)
+        .filter(([id,r]) => r.album && !records[id]).map(([,r]) => r.album) : [];
+    if (pending.length || lastVisitChange?.prior.some(([,r]) => r?.album))
+        writes.push(["metroUndoAlbums",pending]);
     const undo = [];
     try {
         for (const [key, value] of writes) {
@@ -1137,6 +1129,11 @@ function commitRecords(visited, records, stars = favorites, label = "", addedSta
         }
         throw new Error("浏览器存储空间不足，未保存。请先导出备份。");
     }
+    // 取消打卡时保留上一份相册供撤销，下一次记录变动后释放。
+    const expired = (lastVisitChange?.prior || []).map(([,rec]) => rec?.album).filter(Boolean);
+    if (!label) for (const [id,rec] of Object.entries(stationRecords))
+        if (rec.album && !records[id]) expired.push(rec.album);
+    discardAlbums(expired.filter(key => !Object.values(records).some(r => r.album === key)));
     showUndo(label ? {
         label, addedStation,
         removed: [...visited].filter(id => !visitedStations.has(id)),
@@ -1145,6 +1142,7 @@ function commitRecords(visited, records, stars = favorites, label = "", addedSta
     visitedStations = visited;
     stationRecords = records;
     favorites = stars;
+    if (nextTrips !== trips) { trips = nextTrips; renderTrips(); }
     syncStationMarkers();
     renderStationRecords();
     updateStatistics();
@@ -1246,7 +1244,83 @@ dashboard("batch-confirm").addEventListener("click", () => {
     } catch (error) { status.textContent = error.message; }
 });
 
+const tripKey = "guangzhouMetroTrips";
+let trips = [];
+let plannedLegs = [];
+function realDay(day) {
+    return typeof day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(day) &&
+        Number.isFinite(Date.parse(day)) && new Date(day).toISOString().slice(0,10) === day;
+}
+function cleanTrip(trip) {
+    if (!realDay(trip?.date) || !Array.isArray(trip.legs) || !trip.legs.length || trip.legs.length > 100)
+        throw new Error("行程格式不正确。");
+    const legs = trip.legs.map((leg, i) => {
+        const line = allLines.find(l => l.id === leg?.line);
+        if (!line || !Array.isArray(leg.ids) || leg.ids.length < 2 || leg.ids.length > 500 ||
+            !leg.ids.every(id => stopIndex.get(id)?.lineIds.includes(line.id)) ||
+            (i && trip.legs[i-1].ids.at(-1) !== leg.ids[0])) throw new Error("行程站点不正确。");
+        return {line:line.id, ids:leg.ids};
+    });
+    return {date:trip.date, legs};
+}
+function loadTrips() {
+    try { trips = JSON.parse(localStorage.getItem(tripKey) || "[]").map(cleanTrip); }
+    catch { dashboard("trip-list").textContent = "无法读取行程，请检查备份。"; return; }
+    renderTrips();
+}
+function storeTrips(next) {
+    localStorage.setItem(tripKey, JSON.stringify(next));
+    trips = next;
+    renderTrips();
+}
+function renderTrips() {
+    dashboard("trip-count").textContent = trips.length + " 段";
+    const list = dashboard("trip-list");
+    list.replaceChildren();
+    if (!trips.length) list.textContent = "在地图查询路线后，点击「保存行程」即可在这里回看。";
+    const name = id => stopIndex.get(id).name;
+    for (const trip of [...trips].reverse().sort((a,b) => b.date.localeCompare(a.date))) {
+        const row = document.createElement("details");
+        const title = document.createElement("summary");
+        const legs = trip.legs;
+        title.textContent = trip.date + "　" + name(legs[0].ids[0]) + " → " + name(legs.at(-1).ids.at(-1));
+        row.appendChild(title);
+        for (const leg of legs) {
+            const line = allLines.find(l => l.id === leg.line);
+            const text = document.createElement("p");
+            text.style.setProperty("--line", line.color);
+            text.textContent = line.name + " · " + leg.ids.map(name).join(" → ");
+            row.appendChild(text);
+        }
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.textContent = "删除行程";
+        remove.addEventListener("click", () => {
+            if (!confirm("删除这段行程？站点打卡记录会保留。")) return;
+            try { storeTrips(trips.filter(t => t !== trip)); }
+            catch { alert("未能删除行程，请重试。"); }
+        });
+        row.appendChild(remove);
+        list.appendChild(row);
+    }
+}
+dashboard("save-trip").addEventListener("click", () => {
+    const status = dashboard("trip-status");
+    const date = dashboard("trip-date").value;
+    if (!realDay(date)) return status.textContent = "请选择出行日期。";
+    if (!plannedLegs.length) return;
+    const trip = {date, legs:plannedLegs};
+    if (trips.some(t => JSON.stringify(t) === JSON.stringify(trip)))
+        return status.textContent = "当天已保存这段行程。";
+    try {
+        storeTrips([...trips, trip]);
+        status.textContent = "已保存到「我的 → 我的行程」。";
+    } catch { status.textContent = "保存失败，请检查存储空间。"; }
+});
+
 function clearJourney() {
+    plannedLegs = [];
+    dashboard("trip-save").hidden = true;
     routeIds = [];
     batchChoices = [];
     dashboard("batch").hidden = true;
@@ -1293,9 +1367,12 @@ function planJourney(event) {
         journeyEdges.add([n.line.id, from, n.id].join(":"));
         journeyEdges.add([n.line.id, n.id, from].join(":"));
         if (legs.at(-1)?.segment !== n.segment)
-            legs.push({line:n.line,segment:n.segment, names:[stopIndex.get(from).name]});
+            legs.push({line:n.line,segment:n.segment, ids:[from], names:[stopIndex.get(from).name]});
         const station = stopIndex.get(n.id);
-        if (station.status !== "temporarily_closed") legs.at(-1).names.push(station.name);
+        if (station.status !== "temporarily_closed") {
+            legs.at(-1).names.push(station.name);
+            legs.at(-1).ids.push(n.id);
+        }
     }
     const summary = document.createElement("strong");
     summary.textContent = start.name + " 至 " + end.name + "　" + result.stops + " 站 · " +
@@ -1313,6 +1390,10 @@ function planJourney(event) {
         leg.append(heading, stops);
         itinerary.appendChild(leg);
     }
+    plannedLegs = legs.map(leg => ({line:leg.line.id, ids:leg.ids}));
+    dashboard("trip-date").value = getLocalDate();
+    dashboard("trip-status").textContent = "只记录路线，不改变打卡进度。";
+    dashboard("trip-save").hidden = false;
     routeIds = [...new Set([start.id, ...path.map(n => n.id)])]
         .filter(id => stopIndex.get(id).status !== "temporarily_closed");
     dashboard("batch-date").value = getLocalDate();
@@ -1394,6 +1475,7 @@ async function initializeApp() {
         );
 
         buildNetwork();
+        loadTrips();
         renderFavorites();
         // 优先显示 1 号线；如果不存在，则显示第一条线路
         if (!allLines.some(line => line.id === currentLineId)) {
@@ -1662,11 +1744,27 @@ function handleMapTap(event) {
 }
 
 
+let idleTimer;
+function showMapTools() {
+    stage.classList.remove("immersive");
+    if (idleTimer != null) clearTimeout(idleTimer);
+    if (expandedMap) idleTimer = setTimeout(() => {
+        idleTimer = null;
+        if (expandedMap) stage.classList.add("immersive");
+    }, 3000);
+}
+for (const type of ["pointerdown","focusin","keydown","wheel"])
+    stage.addEventListener(type, () => { if (expandedMap) showMapTools(); });
+stage.addEventListener("pointermove", event => {
+    if (expandedMap && event.pointerType === "mouse" && !event.buttons) showMapTools();
+});
+
 function toggleMapStage() {
     if (!mapLayer) return;
     const relative = metroMap.getBoundingClientRect().width / getFitMapWidth();
     expandedMap = !expandedMap;
     stage.classList.toggle("expanded", expandedMap);
+    showMapTools();
     dashboard("page").classList.toggle("map-open", expandedMap);
     fullscreen.title = expandedMap ? "退出全屏" : "全屏";
     fullscreen.setAttribute("aria-label", fullscreen.title);
@@ -1857,7 +1955,7 @@ function renderStationRecords() {
 
         const name = document.createElement("div");
         name.className = "station-record-name";
-        name.textContent = station.name || id;
+        name.textContent = (station.name || id) + (record.album ? " · 有照片" : "");
 
         const date = document.createElement("div");
         date.className = "station-record-date";
@@ -1885,9 +1983,148 @@ dashboard("more-days").addEventListener("click", () => {
     visibleDays = dashboard("more-days").textContent === "收起" ? 5 : visibleDays + 5;
     renderStationRecords();
 });
+// 照片独立存入 IndexedDB，打卡记录只保留对应相册的键。
+const maxPhotos = 3;
+const maxPhotoChars = 80000;
+let albumsDB;
+// 上次会话结束后已无法撤销，仅清理由取消打卡产生且不再引用的相册。
+async function releasePastUndo() {
+    try {
+        const pending = JSON.parse(localStorage.getItem("metroUndoAlbums") || "[]");
+        if (!pending.length) return;
+        const used = new Set(Object.values(stationRecords).map(record => record.album));
+        await albums("delete", pending.filter(key => Number.isInteger(key) && !used.has(key)));
+        if (localStorage.getItem("metroUndoAlbums") === JSON.stringify(pending))
+            localStorage.removeItem("metroUndoAlbums");
+    } catch { /* 下次打开时重试 */ }
+}
+releasePastUndo();
+function photoStore() {
+    if (!albumsDB) albumsDB = new Promise((resolve,reject) => {
+        const request = indexedDB.open("guangzhouMetroPhotos", 1);
+        request.onupgradeneeded = () => request.result.createObjectStore("albums", {autoIncrement:true});
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+    }).catch(error => { albumsDB = null; throw error; });
+    return albumsDB;
+}
+async function albums(action, values) {
+    if (!values.length) return [];
+    const db = await photoStore();
+    return new Promise((resolve,reject) => {
+        const tx = db.transaction("albums", action === "get" ? "readonly" : "readwrite");
+        const store = tx.objectStore("albums");
+        const requests = values.map(value => store[action](value));
+        tx.oncomplete = () => resolve(requests.map(request => request.result));
+        tx.onabort = () => reject(tx.error);
+    });
+}
+function discardAlbums(keys) {
+    if (keys.length) albums("delete", keys).catch(() => {});
+}
+function validAlbum(items) {
+    return Array.isArray(items) && items.length > 0 && items.length <= maxPhotos &&
+        items.every(src => typeof src === "string" && src.length <= maxPhotoChars &&
+            /^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/]+=*$/.test(src));
+}
+async function compressPhoto(file) {
+    if (!/^image\/(jpeg|png|webp|avif|heic|heif)$/i.test(file.type) || file.size > 25 * 1024 * 1024)
+        throw new Error("请选择 25 MB 以内的照片，建议使用 JPG 或 PNG。");
+    const url = URL.createObjectURL(file);
+    try {
+        const image = new Image();
+        image.src = url;
+        await image.decode();
+        const canvas = document.createElement("canvas");
+        const ctx = canvas.getContext("2d");
+        for (let side = 1200; side >= 280; side = Math.floor(side * .78)) {
+            const scale = Math.min(1, side / Math.max(image.naturalWidth, image.naturalHeight));
+            canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+            canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+            ctx.fillStyle = "#fff";
+            ctx.fillRect(0,0,canvas.width,canvas.height);
+            ctx.drawImage(image,0,0,canvas.width,canvas.height);
+            const src = canvas.toDataURL("image/jpeg", .78);
+            if (validAlbum([src])) return src;
+        }
+        throw new Error("照片压缩失败，请换一张。");
+    } finally { URL.revokeObjectURL(url); }
+}
+const viewer = dashboard("photo-viewer");
+function renderPhotos(edit, message = "") {
+    if (editingStation !== edit) return;
+    const grid = dashboard("photo-grid");
+    grid.replaceChildren();
+    dashboard("photo-count").textContent = "站点照片 " + edit.photos.length + "/" + maxPhotos;
+    dashboard("photo-status").textContent = message || "照片在本机压缩，点击保存后生效。";
+    dashboard("add-photo").disabled = edit.loading || edit.failed || edit.photos.length >= maxPhotos;
+    saveRecordButton.disabled = edit.loading;
+    cancelVisitButton.disabled = !!edit.saving;
+    for (const [i,src] of edit.photos.entries()) {
+        const slot = document.createElement("div");
+        const preview = document.createElement("button");
+        const img = document.createElement("img");
+        img.src = src;
+        img.alt = edit.station.name + "照片 " + (i+1);
+        preview.appendChild(img);
+        preview.addEventListener("click", () => {
+            dashboard("photo-large").src = src;
+            viewer.showModal();
+        });
+        const remove = document.createElement("button");
+        remove.textContent = "×";
+        remove.disabled = edit.loading;
+        remove.setAttribute("aria-label","移除照片 " + (i+1));
+        remove.addEventListener("click", () => {
+            edit.photos.splice(i,1);
+            edit.dirty = true;
+            renderPhotos(edit);
+        });
+        slot.append(preview,remove);
+        grid.appendChild(slot);
+    }
+}
+function hidePhoto() {
+    viewer.close();
+    dashboard("photo-large").src = "data:,";
+}
+dashboard("close-photo").addEventListener("click", hidePhoto);
+viewer.addEventListener("click", e => { if (e.target === viewer) hidePhoto(); });
+dashboard("add-photo").addEventListener("click", () => dashboard("photo-file").click());
+dashboard("photo-file").addEventListener("change", async event => {
+    const edit = editingStation;
+    const files = Array.from(event.target.files || []);
+    event.target.value = "";
+    if (!edit || edit.loading || edit.failed || !files.length) return;
+    if (files.length + edit.photos.length > maxPhotos) return renderPhotos(edit, "每站最多 3 张，请重新选择。");
+    edit.loading = true;
+    renderPhotos(edit, "正在处理照片…");
+    let message = "";
+    try {
+        const added = [];
+        for (const file of files) added.push(await compressPhoto(file));
+        edit.photos.push(...added);
+        edit.dirty = true;
+    } catch (error) { message = error.name === "Error" ? error.message : "无法读取照片，请换一张 JPG 或 PNG。"; }
+    edit.loading = false;
+    renderPhotos(edit,message);
+});
+async function loadPhotos(edit, key) {
+    edit.loading = !!key;
+    renderPhotos(edit, key ? "正在读取照片…" : "");
+    if (!key) return;
+    try {
+        const [photos] = await albums("get",[key]);
+        if (!validAlbum(photos)) throw new Error();
+        edit.photos = photos;
+    } catch { edit.failed = true; }
+    edit.loading = false;
+    renderPhotos(edit, edit.failed ? "无法读取照片，保存备注不会移除原照片。" : "");
+}
+
 function openStationRecord(station, marker, group) {
     cancelStationTap();
-    editingStation = { station, marker, group };
+    editingStation = { station, marker, group, photos:[] };
     updateStars();
 
     const record = stationRecords[station.id] || {};
@@ -1903,6 +2140,7 @@ function openStationRecord(station, marker, group) {
     recordDate.value = record.date || getLocalDate();
     recordNote.value = record.note || "";
 
+    loadPhotos(editingStation,record.album);
     recordDialog.showModal();
 }
 
@@ -2261,27 +2499,38 @@ for (const [type, handler] of [
     });
 }
 // 保存日期和备注
-saveRecordButton.addEventListener("click", () => {
-    if (!editingStation) return;
-
-    const { station } = editingStation;
-
-    if (!recordDate.value) {
-        alert("请先选择打卡日期。");
+saveRecordButton.addEventListener("click", async () => {
+    const edit = editingStation;
+    if (!edit || !recordDialog.open || edit.loading) return;
+    const id = edit.station.id;
+    const next = { date:recordDate.value, note:recordNote.value.trim() };
+    if (!realDay(next.date)) return alert("请先选择打卡日期。");
+    const oldKey = stationRecords[id]?.album;
+    let key = oldKey;
+    try {
+        if (edit.dirty) {
+            edit.loading = edit.saving = true;
+            renderPhotos(edit,"正在保存…");
+            key = edit.photos.length ? (await albums("add",[edit.photos]))[0] : null;
+            if (editingStation !== edit || !recordDialog.open) {
+                if (key) discardAlbums([key]);
+                return;
+            }
+        }
+        if (key) next.album = key;
+        const records = {...stationRecords, [id]:next};
+        localStorage.setItem(RECORD_STORAGE_KEY, JSON.stringify(records));
+        stationRecords = records;
+    } catch {
+        if (key && key !== oldKey) discardAlbums([key]);
+        edit.loading = edit.saving = false;
+        renderPhotos(edit,"保存失败，请检查存储权限和剩余空间。原记录已保留。");
         return;
     }
-
-    stationRecords[station.id] = {
-        date: recordDate.value,
-        note: recordNote.value.trim()
-    };
-
-    saveStationRecords();
+    if (oldKey && oldKey !== key) discardAlbums([oldKey]);
     renderStationRecords();
     renderCalendar();
-
-    recordDialog.close();
-    editingStation = null;
+    closeStationRecord();
 });
 
 // 取消打卡
@@ -2290,6 +2539,7 @@ cancelVisitButton.addEventListener("click", () => {
 
     const { station } = editingStation;
 
+    if (stationRecords[station.id]?.album && !confirm("取消打卡将一并移除该站照片和备注，确定继续？")) return;
     const visited = new Set(visitedStations);
     visited.delete(station.id);
     const records = {...stationRecords};
@@ -2572,7 +2822,7 @@ function updateZoomStatus() {
 }
 
 document.addEventListener("keydown", event => {
-    if (actionDialog.open || dashboard("update-dialog").open || (currentView !== "map" && globalThis.location)) return;
+    if (viewer.open || actionDialog.open || dashboard("update-dialog").open || (currentView !== "map" && globalThis.location)) return;
     if (event.key === "Escape" && !recordDialog.open) openDrawer(null);
     const target = event.target;
     const tag = target?.tagName?.toLowerCase();
@@ -2760,7 +3010,7 @@ function renderMatches(submit) {
 }
 
 function validateBackup(data) {
-    if (!data || data.format !== "guangzhou-metro-backup" || data.version !== 1 ||
+    if (!data || data.format !== "guangzhou-metro-backup" || ![1,2].includes(data.version) ||
         !Array.isArray(data.visited) || !data.records || typeof data.records !== "object" ||
         Array.isArray(data.records)) throw new Error("不是支持的广州地铁备份文件。");
     if (data.favorites !== undefined && (!Array.isArray(data.favorites) ||
@@ -2775,20 +3025,48 @@ function validateBackup(data) {
             new Date(record.date).toISOString().slice(0, 10) !== record.date || record.note.length > 10000)
             throw new Error("备份中有无效日期或备注。");
     }
+    if (data.version === 2) {
+        if (!Array.isArray(data.trips) || !data.photos || typeof data.photos !== "object" || Array.isArray(data.photos))
+            throw new Error("照片或行程格式错误。");
+        data.trips = data.trips.map(cleanTrip);
+        for (const [id, photos] of Object.entries(data.photos)) {
+            if (!data.visited.includes(id) || !validAlbum(photos)) throw new Error("照片格式错误。");
+        }
+    } else {
+        data.trips = [];
+        data.photos = {};
+    }
     return data;
 }
 
-document.getElementById("export-records").addEventListener("click", () => {
-    const backup = { format: "guangzhou-metro-backup", version: 1,
-        favorites: [...favorites],
-        exportedAt: new Date().toISOString(), visited: [...visitedStations], records: stationRecords };
+document.getElementById("export-records").addEventListener("click", async () => {
+    const status = dashboard("backup-status");
+    const records = {}, photos = {}, ids = [], keys = [];
+    for (const [id, record] of Object.entries(stationRecords)) {
+        records[id] = {date:record.date,note:record.note};
+        if (record.album) { ids.push(id); keys.push(record.album); }
+    }
+    const backup = { format: "guangzhou-metro-backup", version: 2,
+        favorites:[...favorites], exportedAt:new Date().toISOString(),
+        visited:[...visitedStations], records, trips, photos };
+    if (keys.length) {
+        status.textContent = "正在整理照片…";
+        try {
+            const saved = await albums("get",keys);
+            saved.forEach((items,i) => {
+                if (!validAlbum(items)) throw new Error();
+                photos[ids[i]] = items;
+            });
+        } catch { status.textContent = "照片读取失败，未导出不完整的备份。"; return; }
+        status.textContent = "备份包含私人照片，请妥善保存。";
+    }
     const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" }));
     const link = document.createElement("a");
     link.href = url;
     link.download = `广州地铁打卡备份-${getLocalDate()}.json`;
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    document.getElementById("backup-status").textContent = "备份下载已启动，请妥善保存文件。";
+    status.textContent = keys.length ? "备份含私人照片，下载后请妥善保存。" : "备份下载已启动，请妥善保存文件。";
 });
 document.getElementById("import-records").addEventListener("click", () => document.getElementById("backup-file").click());
 document.getElementById("backup-file").addEventListener("change", async event => {
@@ -2796,7 +3074,12 @@ document.getElementById("backup-file").addEventListener("change", async event =>
     if (!file) return;
     const status = document.getElementById("backup-status");
     try {
-        if (file.size > 5 * 1024 * 1024) throw new Error("备份文件超过 5 MB。");
+        if (file.size > 96 * 1024 * 1024) throw new Error("照片备份超过 96 MB。");
+        if (file.size > 5 * 1024 * 1024) {
+            const header = file.slice ? await file.slice(0,160).text() : "";
+            if (!/^\s*\{\s*"format"\s*:\s*"guangzhou-metro-backup"\s*,\s*"version"\s*:\s*2\s*,/.test(header))
+                throw new Error("旧版备份文件超过 5 MB。");
+        }
         const data = validateBackup(JSON.parse(await file.text()));
         const known = new Set(allStations.map(station => station.id));
         const merged = new Set(visitedStations);
@@ -2813,8 +3096,26 @@ document.getElementById("backup-file").addEventListener("change", async event =>
         const stars = new Set(favorites);
         for (const id of data.favorites || []) if (known.has(id)) stars.add(id);
         const newStars = stars.size - favorites.size;
-        commitRecords(merged, records, stars);
+        const savedTrips = new Set(trips.map(t => JSON.stringify(t)));
+        const addedTrips = data.trips.filter(t => {
+            const key = JSON.stringify(t);
+            if (savedTrips.has(key)) return false;
+            savedTrips.add(key);
+            return true;
+        });
+        const ids = Object.keys(data.photos).filter(id => known.has(id) && records[id] && !records[id].album);
+        const before = [stationRecords, trips, favorites];
+        const keys = ids.length ? await albums("add",ids.map(id => data.photos[id])) : [];
+        if (stationRecords !== before[0] || trips !== before[1] || favorites !== before[2]) {
+            discardAlbums(keys);
+            throw new Error("导入期间本机记录发生变化，请重新导入。");
+        }
+        ids.forEach((id,i) => { records[id] = {...records[id], album:keys[i]}; });
+        try { commitRecords(merged, records, stars, "", null, addedTrips.length ? trips.concat(addedTrips) : trips); }
+        catch (error) { discardAlbums(keys); throw error; }
         status.textContent = `已合并 ${added} 个新打卡站点，保留已有记录。` +
+            (ids.length ? " 恢复 " + ids.length + " 站照片。" : "") +
+            (addedTrips.length ? " 新增 " + addedTrips.length + " 段行程。" : "") +
             (newStars ? ` 新增收藏 ${newStars} 站。` : "") +
             (skipped ? ` ${skipped} 个未收录站点已跳过。` : "");
     } catch (error) { status.textContent = `导入失败：${error.message}`; }
@@ -2881,14 +3182,14 @@ function setupOffline() {
     enable.addEventListener("click", enableOffline);
     workers.getRegistration("./").then(async reg => {
         if (!reg?.active || !reg.active.scriptURL.endsWith("/sw.js")) return;
-        const cache = await caches.match("./", {cacheName: "gzmetro-shell-v3.1.0"});
+        const cache = await caches.match("./", {cacheName: "gzmetro-shell-v3.2.0"});
         if (cache) ready();
     }).catch(fallback);
 }
 if (globalThis.navigator && globalThis.location) setupOffline();
 
 // 桌面及手机端只传递固定操作，下载地址和校验值由原生端独立获取。
-const metroVersion = "3.1.0";
+const metroVersion = "3.2.0";
 function newerMetroVersion(tag, current = metroVersion) {
     if (typeof tag !== "string" || !/^v(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})$/.test(tag)) return false;
     const parts = tag.slice(1).split(".").map(Number);

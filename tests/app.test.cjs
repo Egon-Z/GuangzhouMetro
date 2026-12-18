@@ -1305,3 +1305,107 @@ test('网站仅在同站点可用新版本时提示刷新，离线单文件打�
         assert.equal(app.evaluate('dest'),standalone?'https://github.com/Egon-Z/GuangzhouMetro/releases':'reload');
     }
 });
+
+test('保存换乘行程不打卡，重复保存与导入去重，删除不影响打卡', async () => {
+    const app = await createApp(), g = app.get;
+    g('preference').value = 'stops';
+    await planBatch(app,'公园前','广州南站');
+    g('trip-date').value = '2026-12-18';
+    await g('save-trip').click();
+    await g('save-trip').click();
+    assert.equal(g('trip-list').children.length,1);
+    assert.equal(g('trip-list').querySelectorAll('p').length,2);
+    assert.equal(app.storage.getItem(VISITED),null);
+    await g('clear-route').click();
+    assert.ok(g('trip-save').hidden);
+    await g('export-records').click();
+    const data = JSON.parse(await app.blobs[0].text());
+    assert.equal(data.trips[0].date,'2026-12-18');
+    const other = await createApp();
+    await other.importBackup(data);
+    await other.importBackup(data);
+    const restored = await createApp({storage:Object.fromEntries(other.storage.values)});
+    assert.equal(restored.get('trip-list').children.length,1);
+    assert.match(restored.get('trip-list').querySelector('summary').textContent,/公园前 → 广州南站/);
+    await restored.group('xilang').click();
+    restored.evaluate('globalThis.confirm=()=>true');
+    await restored.get('trip-list').querySelector('button').click();
+    assert.equal(restored.get('trip-list').children.length,0);
+    assert.deepEqual(saved(restored),['xilang']);
+});
+
+test('全屏闲置隐藏，轻触唤回，退出全屏清除计时器', async () => {
+    const app = await createApp(), stage = app.get('map-stage');
+    app.evaluate('let timer; globalThis.setTimeout = (fn,ms)=>{if(ms===3000)timer=fn;return 1};globalThis.clearTimeout = ()=>timer=null');
+    await app.get('fullscreen').click();
+    app.evaluate('timer()');
+    assert.ok(stage.classList.contains('immersive'));
+    await stage.fire('pointerdown');
+    assert.ok(!stage.classList.contains('immersive'));
+    await app.get('fullscreen').click();
+    assert.equal(app.evaluate('timer'),null);
+    assert.ok(!stage.classList.contains('expanded'));
+});
+
+async function photoApp() {
+    const app = await createApp();
+    app.evaluate(`let db=new Map(), serial=0; globalThis.confirm=()=>true;
+        albums=async (op,values)=>values.map(v=>{
+            if (op==='add') {db.set(++serial,v.slice());return serial;}
+            return op==='get'?db.get(v)?.slice():db.delete(v);
+        });
+        compressPhoto=async()=> 'data:image/jpeg;base64,/9j/2Q=='`);
+    return app;
+}
+test('站点照片和备注保存、预览、丢弃草稿、撤销取消打卡、导入和移除', async () => {
+    const app = await photoApp(), g = app.get;
+    await app.group('xilang').click();
+    g('photo-file').files = [{},{}];
+    await g('photo-file').fire('change');
+    assert.equal(g('photo-grid').children.length,2);
+    await g('close-record').click();
+    assert.equal(app.evaluate('db.size'),0);
+    await app.group('xilang').click();
+    await g('photo-file').fire('change');
+    g('record-note').value = '雨天';
+    await g('save-record').click();
+    assert.equal(app.evaluate('db.size'),1);
+    await app.group('xilang').click();
+    await g('photo-grid').querySelector('button').click();
+    assert.ok(g('photo-viewer').open);
+    await g('close-photo').click();
+    await g('cancel-visit').click();
+    await g('history-undo').click();
+    await g('export-records').click();
+    const payload = JSON.parse(await app.blobs[0].text());
+    assert.equal(payload.photos.xilang.length,2);
+    assert.equal(payload.records.xilang.album,undefined);
+    const other = await photoApp();
+    await other.importBackup(payload);
+    await other.importBackup(payload);
+    assert.equal(other.evaluate('db.size'),1);
+    await other.group('xilang').click();
+    assert.equal(other.get('record-note').value,'雨天');
+    const grid = other.get('photo-grid');
+    for (let i=0;i<2;i++) await grid.querySelectorAll('button')[1].click();
+    await other.get('save-record').click();
+    assert.equal(other.evaluate('db.size'),0);
+    assert.equal(record(other).xilang.album,undefined);
+});
+
+test('照片超限、写入失败、导入外部地址均保留已有记录', async () => {
+    const app = await photoApp(), g = app.get;
+    await app.group('xilang').click();
+    g('photo-file').files = [{},{},{},{}];
+    await g('photo-file').fire('change');
+    assert.match(g('photo-status').textContent,/最多/);
+    g('photo-file').files = [{}];
+    await g('photo-file').fire('change');
+    app.storage.failNextKey = RECORDS;
+    await g('save-record').click();
+    assert.ok(g('station-record-dialog').open);
+    assert.equal(app.evaluate('db.size'),0);
+    assert.equal(record(app).xilang.album,undefined);
+    await app.importBackup({...backup(['xilang']),version:2,trips:[],photos:{xilang:['https://example.org/a.jpg']}});
+    assert.match(status(app),/照片格式错误/);
+});

@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="metro-version" content="3.1.0">
+    <meta name="metro-version" content="3.2.0">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#ce1738">
     <link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">
@@ -159,7 +159,7 @@
             <p id="backup-status" role="status">记录保存在此浏览器中，建议定期导出备份。</p>
             </section>
             <details class="panel" id="update-panel">
-                <summary>版本与更新 <span id="app-version">v3.1.0</span></summary>
+                <summary>版本与更新 <span id="app-version">v3.2.0</span></summary>
                 <label><input id="auto-update" type="checkbox" checked> 启动时自动检查更新</label>
                 <div class="map-toolbar">
                     <button id="check-update" type="button">检查更新</button>
@@ -187,6 +187,10 @@
                 <div id="favorite-status" role="status"></div>
                 <div id="favorites"></div>
             </section>
+            <details class="panel" id="trip-panel">
+                <summary>我的行程 <span id="trip-count"></span></summary>
+                <div id="trip-list"></div>
+            </details>
             <section class="panel" id="history-panel">
                 <button id="history-undo" hidden></button>
                 <div class="spread"><h3>足迹时间轴</h3><span id="day-count"></span></div>
@@ -225,6 +229,11 @@
                     <button type="submit" id="plan">查询路线</button>
                 </form>
                 <div id="itinerary" aria-live="polite"></div>
+                <div id="trip-save" hidden>
+                    <label>出行日期 <input type="date" id="trip-date"></label>
+                    <button type="button" id="save-trip">保存行程</button>
+                    <small id="trip-status" role="status">只记录路线，不改变打卡进度。</small>
+                </div>
                 <details id="batch" hidden>
                     <summary id="batch-title">沿途批量打卡</summary>
                     <label>打卡日期 <input id="batch-date" type="date" required></label>
@@ -328,8 +337,15 @@
                 <input type="date" id="record-date">
 
                 <label for="record-note">备注：</label>
-                <textarea id="record-note" rows="4" placeholder="记录这次到访的情况……"></textarea>
+                <textarea id="record-note" maxlength="10000" rows="2" placeholder="记录这次到访的情况……"></textarea>
 
+                <div class="spread photo-heading">
+                    <strong id="photo-count">站点照片 0/3</strong>
+                    <button type="button" id="add-photo">＋ 添加照片</button>
+                </div>
+                <input hidden type="file" id="photo-file" accept="image/*" multiple>
+                <div id="photo-grid"></div>
+                <small id="photo-status" role="status"></small>
                 <div class="record-actions">
                     <button type="button" id="save-record">保存</button>
                     <button type="button" id="cancel-visit">取消打卡</button>
@@ -337,6 +353,10 @@
                 </div>
             </dialog>
     </main>
+    <dialog id="photo-viewer" aria-label="查看站点照片">
+        <button type="button" id="close-photo">关闭</button>
+        <img id="photo-large" alt="站点照片">
+    </dialog>
     <dialog id="update-dialog" aria-labelledby="update-title">
         <h3 id="update-title"></h3>
         <p id="update-current"></p>

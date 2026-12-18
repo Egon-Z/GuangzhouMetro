@@ -10,7 +10,7 @@ using Microsoft.Web.WebView2.WinForms;
 [assembly: AssemblyTitle("广州地铁打卡")]
 [assembly: AssemblyCompany("Egon")]
 [assembly: AssemblyProduct("广州地铁打卡")]
-[assembly: AssemblyVersion("3.1.0.0")]
+[assembly: AssemblyVersion("3.2.0.0")]
 
 static class Launcher {
     public static readonly string Home = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Egon", "GuangzhouMetro");
@@ -68,7 +68,7 @@ class MapWindow : Form {
     }
     async void Start(object sender, EventArgs args) {
         try {
-            var env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Launcher.Home, testing ? "TestProfile" : "Profile"));
+            var env = await CoreWebView2Environment.CreateAsync(null, testing ? Path.Combine(Path.GetTempPath(), "EgonMetroTest") : Path.Combine(Launcher.Home, "Profile"));
             await web.EnsureCoreWebView2Async(env);
             var core = web.CoreWebView2;
             core.Settings.AreDevToolsEnabled = false;
@@ -86,9 +86,25 @@ class MapWindow : Form {
             if (testing) core.NavigationCompleted += async (s,e) => {
                 for (int i=0; i<60; i++) {
                     string ok = await core.ExecuteScriptAsync("document.querySelectorAll('.station-group').length>300 && Number(document.querySelector('#home-total').textContent)>300 && !!window.localStorage && !!window.metroUpdateResult && !!window.MetroUpdates");
-                    if (ok == "true") { Result = 0; break; }
+                    if (ok == "true") {
+                        await core.ExecuteScriptAsync(@"if (!window.albumCheck) {
+                            window.albumCheck = 'pending';
+                            (async () => {
+                                const canvas = document.createElement('canvas');
+                                const blob = await new Promise(resolve => canvas.toBlob(resolve,'image/png'));
+                                const photo = await compressPhoto(blob);
+                                const [key] = await albums('add', [[photo]]);
+                                const [saved] = await albums('get', [key]);
+                                await albums('delete', [key]);
+                                window.albumCheck = validAlbum(saved) && saved[0] === photo ? 'ok' : 'error';
+                            })().catch(e => window.albumCheck = e.name + ':' + e.message);
+                        }");
+                        if (await core.ExecuteScriptAsync("window.albumCheck === 'ok'") == "true") { Result = 0; break; }
+                    }
                     await System.Threading.Tasks.Task.Delay(150);
                 }
+                if (Result != 0) File.WriteAllText(Path.Combine(Launcher.Home, "self-test.log"),
+                    await core.ExecuteScriptAsync("JSON.stringify([window.albumCheck,typeof compressPhoto,document.querySelectorAll('.station-group').length,typeof window.metroUpdateResult])"));
                 Close();
             };
             await core.AddScriptToExecuteOnDocumentCreatedAsync(

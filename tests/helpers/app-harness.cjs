@@ -121,7 +121,7 @@ async function createApp(options = {}) {
         console: { error: (...args) => errors.push(args), warn() {}, log() {} },
         alert: message => alerts.push(message), Blob,
         URL: { createObjectURL: blob => { blobs.push(blob); return 'blob:test'; }, revokeObjectURL() {} },
-        setTimeout: fn => { fn(); return 0; }
+        clearTimeout() {}, setTimeout: fn => { fn(); return 0; }
     });
     vm.runInContext(options.script ?? read('app.js'), context, { filename: 'app.js' });
     await new Promise(resolve => setImmediate(resolve));

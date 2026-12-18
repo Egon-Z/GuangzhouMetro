@@ -49,6 +49,14 @@ public final class MainActivity extends Activity {
                 chooser = cb;
                 Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                     .setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"application/json","text/plain","application/octet-stream"});
+                for (String accept : p.getAcceptTypes()) {
+                    if (accept.startsWith("image/")) {
+                        pick.removeExtra(Intent.EXTRA_MIME_TYPES);
+                        pick.setType("image/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE,
+                            p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
+                        break;
+                    }
+                }
                 try { startActivityForResult(pick, 1); }
                 catch (RuntimeException e) { chooser.onReceiveValue(null); chooser = null; }
                 return true;
@@ -83,7 +91,15 @@ public final class MainActivity extends Activity {
         Uri uri = result == RESULT_OK && data != null ? data.getData() : null;
         if (uri != null && !"content".equals(uri.getScheme())) uri = null;
         if (code == 1 && chooser != null) {
-            chooser.onReceiveValue(uri == null ? null : new Uri[]{uri});
+            java.util.ArrayList<Uri> files = new java.util.ArrayList<>();
+            if (result == RESULT_OK && data != null && data.getClipData() != null) {
+                android.content.ClipData clip = data.getClipData();
+                for (int i=0; i<clip.getItemCount() && i<4; i++) {
+                    Uri item = clip.getItemAt(i).getUri();
+                    if (item != null && "content".equals(item.getScheme())) files.add(item);
+                }
+            } else if (uri != null) files.add(uri);
+            chooser.onReceiveValue(files.isEmpty() ? null : files.toArray(new Uri[0]));
             chooser = null;
         }
         if (code == 2 && backup != null) {
@@ -96,7 +112,7 @@ public final class MainActivity extends Activity {
         }
     }
     @Override public void onBackPressed() {
-        web.evaluateJavascript("(function(){const d=document.querySelector('dialog[open]');if(d){d.close();return true}if(document.querySelector('#map-stage.expanded')){document.getElementById('fullscreen').click();return true}if(location.hash&&location.hash!=='#home'){history.back();return true}return false})()",
+        web.evaluateJavascript("(function(){const d=document.querySelector('#photo-viewer[open]')||document.querySelector('dialog[open]');if(d){d.close();return true}if(document.querySelector('#map-stage.expanded')){document.getElementById('fullscreen').click();return true}if(location.hash&&location.hash!=='#home'){history.back();return true}return false})()",
             handled -> { if (!"true".equals(handled)) finish(); });
     }
     @Override protected void onDestroy() {
