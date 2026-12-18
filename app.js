@@ -2572,7 +2572,7 @@ function updateZoomStatus() {
 }
 
 document.addEventListener("keydown", event => {
-    if (actionDialog.open || (currentView !== "map" && globalThis.location)) return;
+    if (actionDialog.open || dashboard("update-dialog").open || (currentView !== "map" && globalThis.location)) return;
     if (event.key === "Escape" && !recordDialog.open) openDrawer(null);
     const target = event.target;
     const tag = target?.tagName?.toLowerCase();
@@ -2881,8 +2881,114 @@ function setupOffline() {
     enable.addEventListener("click", enableOffline);
     workers.getRegistration("./").then(async reg => {
         if (!reg?.active || !reg.active.scriptURL.endsWith("/sw.js")) return;
-        const cache = await caches.match("./", {cacheName: "gzmetro-shell-v3.0.1"});
+        const cache = await caches.match("./", {cacheName: "gzmetro-shell-v3.1.0"});
         if (cache) ready();
     }).catch(fallback);
 }
 if (globalThis.navigator && globalThis.location) setupOffline();
+
+// 桌面及手机端只传递固定操作，下载地址和校验值由原生端独立获取。
+const metroVersion = "3.1.0";
+function newerMetroVersion(tag, current = metroVersion) {
+    if (typeof tag !== "string" || !/^v(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})$/.test(tag)) return false;
+    const parts = tag.slice(1).split(".").map(Number);
+    const old = current.split(".").map(Number);
+    const diff = parts.findIndex((v, i) => v !== old[i]);
+    return diff >= 0 && parts[diff] > old[diff];
+}
+
+function setupUpdates() {
+    const repo = "https://github.com/Egon-Z/GuangzhouMetro";
+    const native = globalThis.MetroUpdates;
+    const standalone = !native && (location.protocol === "file:" || typeof localPreviewData !== "undefined");
+    const dialog = dashboard("update-dialog"), status = dashboard("update-status");
+    const check = dashboard("check-update"), auto = dashboard("auto-update"), now = dashboard("update-now");
+    let tag = "", manual = false, busy = false;
+    function read(key) {
+        try { return localStorage.getItem(key); } catch { return null; }
+    }
+    function save(key, value) {
+        try { localStorage.setItem(key, value); }
+        catch { status.textContent = "无法保存更新偏好，请检查存储空间。"; }
+    }
+    function progress(text, running = false) {
+        if (!running && now.disabled) {
+            dialog.close();
+            now.disabled = dashboard("update-skip").disabled = dashboard("update-later").disabled = false;
+        }
+        busy = check.disabled = running;
+        status.textContent = text;
+    }
+    function openPage(action) {
+        if (native) native.send(action);
+        else window.open(repo + (action === "log" ? "/releases" : ""), "_blank", "noopener,noreferrer");
+    }
+    dashboard("release-log").addEventListener("click", () => openPage("log"));
+    dashboard("open-repo").addEventListener("click", () => openPage("repo"));
+    auto.checked = read("metroAutoUpdate") !== "off";
+    auto.addEventListener("change", () => save("metroAutoUpdate", auto.checked ? "on" : "off"));
+    dashboard("update-later").addEventListener("click", () => dialog.close());
+    dashboard("update-skip").addEventListener("click", () => {
+        save("metroSkipVersion", tag);
+        dialog.close();
+    });
+    now.addEventListener("click", () => {
+        if (busy || !tag) return;
+        if (!native) dialog.close();
+        if (standalone) return openPage("log");
+        if (!native) return location.reload();
+        progress("正在下载并校验 " + tag + "，请保持应用开启…", true);
+        now.disabled = dashboard("update-skip").disabled = dashboard("update-later").disabled = true;
+        dashboard("update-title").textContent = "正在更新";
+        dashboard("update-notes").textContent = status.textContent;
+        native.send("install");
+    });
+    dialog.addEventListener("cancel", event => { if (now.disabled) event.preventDefault(); });
+    function receive(result) {
+        if (result.error) {
+            progress(result.error);
+            if (result.install) alert(result.error);
+            return;
+        }
+        if (result.message) return progress(result.message);
+        if (!newerMetroVersion(result.tag)) return progress("当前已是最新版本 v" + metroVersion);
+        tag = result.tag;
+        progress("发现新版本 " + tag + "，点「检查更新」可再次查看。");
+        if (!manual && (!auto.checked || read("metroSkipVersion") === tag)) return;
+        if (recordDialog.open || actionDialog.open || dialog.open) return;
+        dashboard("update-title").textContent = "发现新版本 " + tag;
+        dashboard("update-current").textContent = "当前版本 v" + metroVersion;
+        dashboard("update-notes").textContent = String(result.notes || "查看更新日志了解详情。").slice(0, 1800);
+        now.textContent = native ? "立即更新" : standalone ? "前往下载" : "刷新更新";
+        dialog.showModal();
+    }
+    globalThis.metroUpdateResult = receive;
+    async function run(user) {
+        if (busy) return;
+        manual = user;
+        progress("正在检查更新…", true);
+        try {
+            if (native) return native.send("check");
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 12000);
+            try {
+                const res = await fetch(standalone
+                    ? "https://api.github.com/repos/Egon-Z/GuangzhouMetro/releases/latest"
+                    : location.href.split("#")[0], {cache:"no-store", signal:controller.signal, redirect:"error"});
+                if (!res.ok) throw Error();
+                if (standalone) {
+                    const data = await res.json();
+                    if (!data.tag_name || data.prerelease || data.draft) throw Error();
+                    receive({tag:data.tag_name, notes:data.body});
+                } else {
+                    const version = (await res.text()).match(/<meta name="metro-version" content="(\d+\.\d+\.\d+)">/);
+                    if (!version) throw Error();
+                    receive({tag:"v" + version[1], notes:"网站已部署新版本。刷新后加载新版地图，保留此浏览器中的打卡数据。"});
+                }
+            } finally { clearTimeout(timer); }
+        } catch { progress("暂时无法检查更新，请联网后重试。"); }
+    }
+    check.addEventListener("click", () => run(true));
+    if (auto.checked && !globalThis.metroSelfTest) run(false);
+}
+if (globalThis.navigator && globalThis.location) setupUpdates();

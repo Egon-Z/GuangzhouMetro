@@ -28,7 +28,7 @@ try {
     }
 
     $dataScript = 'const localPreviewData = {' + ($entries -join ',') + '};' +
-        'window.fetch = async url => ({ok: true, text: async () => JSON.stringify(localPreviewData[url])});'
+        'const onlineFetch = window.fetch.bind(window); window.fetch = async (url,options) => Object.prototype.hasOwnProperty.call(localPreviewData,url) ? {ok:true,text:async()=>JSON.stringify(localPreviewData[url])} : onlineFetch(url,options);'
 
     $styleTag = '<link rel="stylesheet" href="style.css">'
     $scriptTag = '<script src="app.js"></script>'

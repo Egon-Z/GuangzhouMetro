@@ -1112,3 +1112,15 @@ main { width: auto; margin: 0; padding: var(--top) 0 0; }
 }
 
 .dark .line-progress-fill { background-color:var(--night-line) !important; }
+
+#update-panel summary { font-weight: 600; }
+#update-panel label { display: block; margin-top: 16px; }
+#auto-update { accent-color: var(--accent); }
+#app-version, #update-panel p, #update-current { color: var(--muted); font-size: 14px; font-weight: 400; }
+#update-dialog { box-sizing: border-box; width: min(94vw, 440px); background: var(--paper); color: var(--ink); border: 1px solid var(--edge); border-radius: 18px; padding: 22px; }
+#update-dialog::backdrop { background: rgba(12,25,43,.45); }
+#update-dialog h3 { margin: 0; }
+#update-notes { white-space: pre-wrap; max-height: 38vh; overflow: auto; overflow-wrap: anywhere; line-height: 1.65; margin-bottom: 20px; }
+#update-dialog .map-toolbar { display: flex; flex-wrap: wrap; gap: 8px; }
+#update-dialog button { flex: 1 0 auto; }
+#update-dialog #update-now { background: var(--accent); color: var(--paper); border-color: transparent; }

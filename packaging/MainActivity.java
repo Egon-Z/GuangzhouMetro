@@ -16,6 +16,7 @@ public final class MainActivity extends Activity {
     private WebView web;
     private ValueCallback<Uri[]> chooser;
     private String backup;
+    private Updates updates;
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         FrameLayout frame = new FrameLayout(this);
@@ -53,6 +54,8 @@ public final class MainActivity extends Activity {
                 return true;
             }
         });
+        updates = new Updates(this, web);
+        web.addJavascriptInterface(updates, "MetroUpdates");
         web.addJavascriptInterface(new Exporter(), "MetroBackup");
         try (BufferedReader in = new BufferedReader(new InputStreamReader(getAssets().open("map.html"),StandardCharsets.UTF_8))) {
             StringBuilder page = new StringBuilder();
@@ -76,6 +79,7 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int code,int result,Intent data) {
         super.onActivityResult(code,result,data);
+        if (code == 3) updates.permissionResult();
         Uri uri = result == RESULT_OK && data != null ? data.getData() : null;
         if (uri != null && !"content".equals(uri.getScheme())) uri = null;
         if (code == 1 && chooser != null) {

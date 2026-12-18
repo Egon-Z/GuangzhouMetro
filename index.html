@@ -3,6 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
+    <meta name="metro-version" content="3.1.0">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#ce1738">
     <link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">
@@ -157,6 +158,16 @@
             </div>
             <p id="backup-status" role="status">记录保存在此浏览器中，建议定期导出备份。</p>
             </section>
+            <details class="panel" id="update-panel">
+                <summary>版本与更新 <span id="app-version">v3.1.0</span></summary>
+                <label><input id="auto-update" type="checkbox" checked> 启动时自动检查更新</label>
+                <div class="map-toolbar">
+                    <button id="check-update" type="button">检查更新</button>
+                    <button id="release-log" type="button">更新日志</button>
+                    <button id="open-repo" type="button">GitHub 仓库</button>
+                </div>
+                <p role="status" id="update-status">仅检查版本，确认后才会更新。</p>
+            </details>
             <details class="panel" id="offline-panel">
                 <summary>离线地图与桌面安装</summary>
                 <p role="status" id="offline-status">首次使用请联网启用。离线地图会保存在这台设备上。</p>
@@ -326,6 +337,16 @@
                 </div>
             </dialog>
     </main>
+    <dialog id="update-dialog" aria-labelledby="update-title">
+        <h3 id="update-title"></h3>
+        <p id="update-current"></p>
+        <div id="update-notes"></div>
+        <div class="map-toolbar">
+            <button id="update-skip" type="button">跳过此版</button>
+            <button id="update-later" type="button" autofocus>稍后再说</button>
+            <button id="update-now" type="button">立即更新</button>
+        </div>
+    </dialog>
     <script src="app.js"></script>
 </body>
 </html>

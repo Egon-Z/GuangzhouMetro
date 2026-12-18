@@ -10,7 +10,7 @@ using Microsoft.Web.WebView2.WinForms;
 [assembly: AssemblyTitle("广州地铁打卡")]
 [assembly: AssemblyCompany("Egon")]
 [assembly: AssemblyProduct("广州地铁打卡")]
-[assembly: AssemblyVersion("3.0.1.0")]
+[assembly: AssemblyVersion("3.1.0.0")]
 
 static class Launcher {
     public static readonly string Home = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Egon", "GuangzhouMetro");
@@ -85,12 +85,21 @@ class MapWindow : Form {
             };
             if (testing) core.NavigationCompleted += async (s,e) => {
                 for (int i=0; i<60; i++) {
-                    string ok = await core.ExecuteScriptAsync("document.querySelectorAll('.station-group').length>300 && Number(document.querySelector('#home-total').textContent)>300 && !!window.localStorage");
+                    string ok = await core.ExecuteScriptAsync("document.querySelectorAll('.station-group').length>300 && Number(document.querySelector('#home-total').textContent)>300 && !!window.localStorage && !!window.metroUpdateResult && !!window.MetroUpdates");
                     if (ok == "true") { Result = 0; break; }
                     await System.Threading.Tasks.Task.Delay(150);
                 }
                 Close();
             };
+            await core.AddScriptToExecuteOnDocumentCreatedAsync(
+                "window.MetroUpdates={send:action=>window.chrome.webview.postMessage(action)};" +
+                (testing ? "window.metroSelfTest=true;" : ""));
+            if (!testing) {
+                var updates = new DesktopUpdates(this, core);
+                core.WebMessageReceived += (s,e) => {
+                    if (e.Source.Split('#')[0] == Url) updates.Handle(e.TryGetWebMessageAsString());
+                };
+            }
             core.Navigate(Url);
         } catch (Exception ex) {
             Result = 3;

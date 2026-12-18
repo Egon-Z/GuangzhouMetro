@@ -1229,3 +1229,79 @@ test('同一帧的双指移动合并预览，松手时提交最新比例并清�
     assert.equal(app.evaluate('layouts'),1);
     await touch('pointercancel',1,200);
 });
+
+test('更新版本按数字比较，拒绝降级、预发布标记和异常标签', async () => {
+    const app = await createApp();
+    for (const [tag, expected] of [['v3.10.0',true],['v3.2.1',true],['v4.0.0',true],
+        ['v3.2.0',false],['v2.9.9',false],['v4.0.0-rc',false],['v4.0.0/path',false],['v03.2.1',false]]) {
+        assert.equal(app.evaluate('newerMetroVersion(' + JSON.stringify(tag) + ', "3.2.0")'), expected);
+    }
+    const version = app.evaluate('metroVersion');
+    assert.ok(read('index.html').includes('name="metro-version" content="' + version + '"'));
+    assert.ok(read('index.html').indexOf('id="update-dialog"') < read('index.html').indexOf('src="app.js"'));
+    assert.ok(read('packaging/AndroidManifest.xml').includes('versionName="' + version + '"'));
+    assert.ok(read('packaging/Metro.cs').includes('AssemblyVersion("' + version + '.0")'));
+    for (const file of ['app.js','sw.js']) assert.ok(read(file).includes('gzmetro-shell-v' + version));
+});
+
+async function mockClient(storage = {}) {
+    const app = await createApp({storage});
+    app.evaluate('let sent=[]; globalThis.MetroUpdates={send:a=>sent.push(a)}; setupUpdates()');
+    return app;
+}
+
+test('启动仅检查，跳过版本后允许手动复查，确认前不下载', async () => {
+    const app = await mockClient(), g = app.get;
+    const release = 'metroUpdateResult({tag:"v99.1.0",notes:"<img>测试"})';
+    app.evaluate(release);
+    assert.ok(g('update-dialog').open);
+    assert.equal(g('update-notes').textContent,'<img>测试');
+    await g('update-skip').click();
+    assert.equal(app.evaluate('sent.join()'),'check');
+    const next = await mockClient(Object.fromEntries(app.storage.values));
+    next.evaluate(release);
+    assert.ok(!next.get('update-dialog').open);
+    await next.get('check-update').click();
+    next.evaluate(release);
+    assert.ok(next.get('update-dialog').open);
+    await next.get('update-now').click();
+    assert.equal(next.evaluate('sent.join()'),'check,check,install');
+    assert.ok(next.get('check-update').disabled);
+    next.evaluate('metroUpdateResult({install:true,error:"校验失败"})');
+    assert.equal(next.get('check-update').disabled,false);
+    assert.deepEqual(next.alerts,['校验失败']);
+});
+
+test('关闭自动检查、延后更新和检查失败不改变打卡或收藏', async () => {
+    const app = await mockClient({metroAutoUpdate:'off',[VISITED]:'["xilang"]'}), g = app.get;
+    assert.equal(app.evaluate('sent.length'),0);
+    await g('check-update').click();
+    app.evaluate('metroUpdateResult({tag:"v99.1.0"})');
+    await g('update-later').click();
+    assert.ok(!g('update-dialog').open);
+    await g('check-update').click();
+    app.evaluate('metroUpdateResult({error:"断网"})');
+    assert.equal(g('update-status').textContent,'断网');
+    assert.equal(app.evaluate('sent.join()'),'check,check');
+    assert.equal(app.storage.getItem(VISITED),'["xilang"]');
+    assert.equal(app.storage.getItem('metroSkipVersion'),null);
+    g('auto-update').checked = true;
+    await g('auto-update').fire('change');
+    assert.equal(app.storage.getItem('metroAutoUpdate'),'on');
+});
+
+test('网站仅在同站点可用新版本时提示刷新，离线单文件打开 GitHub 下载页', async () => {
+    for (const standalone of [true,false]) {
+        const app = await createApp({storage:{metroAutoUpdate:'off'}});
+        app.evaluate(`globalThis.AbortController=class{abort(){}}; globalThis.clearTimeout=()=>{};
+            let dest='', source='';
+            globalThis.window={open:url=>dest=url};
+            globalThis.location={protocol:'${standalone?'file:':'https:'}',href:'https://example.org/map/#home',reload:()=>dest='reload'};
+            globalThis.fetch=async url=>{source=url;return {ok:true,json:async()=>({tag_name:'v99.1.0'}),text:async()=>'<meta name="metro-version" content="99.1.0">'}}; setupUpdates()`);
+        await app.get('check-update').click();
+        assert.ok(app.get('update-dialog').open);
+        assert.equal(app.evaluate('source'),standalone?'https://api.github.com/repos/Egon-Z/GuangzhouMetro/releases/latest':'https://example.org/map/');
+        await app.get('update-now').click();
+        assert.equal(app.evaluate('dest'),standalone?'https://github.com/Egon-Z/GuangzhouMetro/releases':'reload');
+    }
+});

@@ -6,15 +6,25 @@
 
 ## Windows 与 Android 应用
 
-桌面版和安卓版共用网页代码及离线线路数据。应用作者为 Egon，当前原生包版本为 3.0.0。
+桌面版和安卓版共用网页代码及离线线路数据。应用作者为 Egon，当前原生包版本为 3.1.0。
 
 - 双击 `packaging/build.cmd` 构建两个平台。只构建一个平台时，在 PowerShell 中运行 `.\packaging\build.ps1 Windows` 或 `.\packaging\build.ps1 Android`。使用脚本前可以先运行 test.cmd。
 - 输出位于 `.local/release/`。Windows x64 可运行 GuangzhouMetro.exe，分发用 ZIP 包含 WebView2 声明。需要 .NET Framework 4.6.2 或以上版本及 Microsoft Edge WebView2 Runtime。可用 `GuangzhouMetro.exe --self-test` 在独立配置中验证地图加载，退出码 0 表示成功。
-- GuangzhouMetro.apk 面向 Android 8.0 及以上，需使用支持现代网页功能的系统 WebView。使用 Android 系统文件选择器读写 JSON 备份，无需网络权限。卸载前请导出打卡记录。
+- GuangzhouMetro.apk 面向 Android 8.0 及以上，需使用支持现代网页功能的系统 WebView。使用 Android 系统文件选择器读写 JSON 备份，地图和打卡可离线使用。更新功能需要网络，安装新版时系统可能提示允许此应用安装未知来源的应用。卸载前请导出打卡记录。
 - 网页、Windows 和 Android 的记录各自保存。在原设备「我的」导出打卡备份，在新应用「我的」导入该 JSON。安装包不含个人打卡记录。Windows 记录保存在 %LOCALAPPDATA%\Egon\GuangzhouMetro\Profile。
 - 构建环境为 Windows x64，使用系统 csc.exe、curl.exe、tar.exe 和 PowerShell。Android 构建需 JDK 21，优先用 JAVA_HOME，其次查找 D:\Java\jdk-21 或 PATH。首次运行从 NuGet 和 Google 下载指定的 WebView2、Android 平台和构建工具，校验 SHA-256 后留在 `.local/toolchain/`，可重复使用。
 - 首次构建会生成本地签名密钥。请将 `.local/signing/` 下的 egon.p12 与 password.txt 一起备份到加密存储，不要上传、提交或分享这两个文件。重装环境后先恢复它们再构建。删除整个 .local 会丢失签名能力。只分享 release 里的成品。
-- 发布升级前提高 AndroidManifest.xml 的 versionCode 并更新 versionName 和 Metro.cs 的 AssemblyVersion。保留包名和签名密钥以支持覆盖升级。构建脚本只生成本地文件。
+- 构建脚本只生成本地文件。请保留包名和签名密钥以支持覆盖升级。
+
+## 版本与更新
+
+从 v3.1.0 起，在「我的 → 版本与更新」可关闭启动检查、手动复查、查看更新日志或访问仓库。选择「跳过此版」只影响自动提示。v3.0.x 用户首次升级需手动安装。
+
+- Windows 和 Android 通过 HTTPS 查询 GitHub 最新正式版。检查不会上传打卡、备注或备份。确认后才下载，对照 GitHub 的 SHA-256 校验值，缺少对应文件或校验值时不安装。
+- Windows 请把 EXE 保存在可写目录。新版通过启动自检后才会替换并重启，旧文件以 .bak 结尾保留在同一目录。校验和启动自检不能代替发布者数字签名。
+- Android 额外检查包名、版本和签名，交给系统确认安装。取消安装会继续使用原版。不要先卸载旧版。
+- 网站检查同一地址的已部署版本，确认后刷新。独立 HTML 查询 GitHub 并引导手动下载，浏览器不能直接替换本地文件。换文件前请导出备份。
+- 发布时同步修改 index.html、app.js、sw.js、AndroidManifest.xml 和 Metro.cs 中的版本号，提高 Android versionCode。用 v主版本.次版本.修订号 作为正式版标签，上传 GuangzhouMetro.apk 和 GuangzhouMetro.exe 并设为 Latest。原生客户端固定从 Egon-Z/GuangzhouMetro 获取更新。
 
 ## 离线使用与线路完成
 

@@ -52,7 +52,7 @@ if ($Target -ne 'Android') {
         "/r:$core","/r:$forms",'/r:System.Windows.Forms.dll','/r:System.Drawing.dll',
         "/resource:$core,Microsoft.Web.WebView2.Core.dll","/resource:$forms,Microsoft.Web.WebView2.WinForms.dll",
         "/resource:$loader,WebView2Loader.dll","/resource:$work\assets\map.html,map.html",
-        "/resource:$tools\wv\NOTICE.txt,NOTICE.txt","/resource:$tools\wv\LICENSE.txt,LICENSE.txt","$PSScriptRoot\Metro.cs")
+        "/resource:$tools\wv\NOTICE.txt,NOTICE.txt","/resource:$tools\wv\LICENSE.txt,LICENSE.txt",'/r:System.Net.Http.dll','/r:System.Web.Extensions.dll',"$PSScriptRoot\DesktopUpdates.cs","$PSScriptRoot\Metro.cs")
     Copy-Item -LiteralPath "$work\$exe" -Destination $release -Force
     Copy-Item -LiteralPath "$tools\wv\NOTICE.txt","$tools\wv\LICENSE.txt" -Destination $release -Force
     Compress-Archive -Path "$release\$exe","$release\NOTICE.txt","$release\LICENSE.txt" -DestinationPath "$release\GuangzhouMetro-Windows-x64.zip" -Force
@@ -67,7 +67,7 @@ if ($Target -ne 'Windows') {
     Copy-Item "$root\icon-512.png" "$work\res\drawable-nodpi\metro.png"
     RunTool "$bt\aapt2.exe" @('compile','--dir',"$work\res",'-o',"$work\res.zip")
     RunTool "$bt\aapt2.exe" @('link','-I',$android,'--manifest',"$PSScriptRoot\AndroidManifest.xml",'-A',"$work\assets",'-o',"$work\unsigned.apk","$work\res.zip")
-    RunTool "$bin\javac.exe" @('-encoding','UTF-8','-source','8','-target','8','-Xlint:-options','-J-Duser.language=en','-bootclasspath',"$android;$bt\core-lambda-stubs.jar",'-d',"$work\classes","$PSScriptRoot\MainActivity.java")
+    RunTool "$bin\javac.exe" @('-encoding','UTF-8','-source','8','-target','8','-Xlint:-options','-J-Duser.language=en','-bootclasspath',"$android;$bt\core-lambda-stubs.jar",'-d',"$work\classes","$PSScriptRoot\MainActivity.java","$PSScriptRoot\Updates.java")
     RunTool "$bin\jar.exe" @('cf',"$work\app.jar",'-C',"$work\classes",'.')
     RunTool "$bin\java.exe" @('-cp',"$bt\lib\d8.jar",'com.android.tools.r8.D8','--release','--min-api','26','--lib',$android,'--output',$work,"$work\app.jar")
     RunTool "$bin\jar.exe" @('uf',"$work\unsigned.apk",'-C',$work,'classes.dex')
