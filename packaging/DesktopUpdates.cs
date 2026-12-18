@@ -116,7 +116,7 @@ sealed class DesktopUpdates {
     }
     public async void Handle(string action) {
         if (action == "log" || action == "repo") {
-            try { Process.Start(Repo + (action == "log" ? "/releases" : "")); }
+            try { Process.Start(Repo + (action == "log" ? "/blob/main/CHANGELOG.md" : "")); }
             catch { Reply(new {error="无法打开浏览器。"}); }
             return;
         }

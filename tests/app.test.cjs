@@ -1303,6 +1303,8 @@ test('网站仅在同站点可用新版本时提示刷新，离线单文件打�
         assert.equal(app.evaluate('source'),standalone?'https://api.github.com/repos/Egon-Z/GuangzhouMetro/releases/latest':'https://example.org/map/');
         await app.get('update-now').click();
         assert.equal(app.evaluate('dest'),standalone?'https://github.com/Egon-Z/GuangzhouMetro/releases':'reload');
+        await app.get('release-log').click();
+        assert.equal(app.evaluate('dest'),'https://github.com/Egon-Z/GuangzhouMetro/blob/main/CHANGELOG.md');
     }
 });
 

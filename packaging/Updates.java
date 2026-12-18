@@ -161,7 +161,7 @@ public final class Updates {
         activity.runOnUiThread(() -> {
             if (activity.isFinishing() || activity.isDestroyed()) return;
             if ("repo".equals(action) || "log".equals(action)) {
-                try { activity.startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(REPO+("log".equals(action)?"/releases":"")))); }
+                try { activity.startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(REPO+("log".equals(action)?"/blob/main/CHANGELOG.md":"")))); }
                 catch (RuntimeException e) { Toast.makeText(activity,"无法打开浏览器",Toast.LENGTH_SHORT).show(); }
                 return;
             }

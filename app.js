@@ -3222,7 +3222,7 @@ function setupUpdates() {
     }
     function openPage(action) {
         if (native) native.send(action);
-        else window.open(repo + (action === "log" ? "/releases" : ""), "_blank", "noopener,noreferrer");
+        else window.open(repo + (action === "log" ? "/blob/main/CHANGELOG.md" : action === "download" ? "/releases" : ""), "_blank", "noopener,noreferrer");
     }
     dashboard("release-log").addEventListener("click", () => openPage("log"));
     dashboard("open-repo").addEventListener("click", () => openPage("repo"));
@@ -3236,7 +3236,7 @@ function setupUpdates() {
     now.addEventListener("click", () => {
         if (busy || !tag) return;
         if (!native) dialog.close();
-        if (standalone) return openPage("log");
+        if (standalone) return openPage("download");
         if (!native) return location.reload();
         progress("正在下载并校验 " + tag + "，请保持应用开启…", true);
         now.disabled = dashboard("update-skip").disabled = dashboard("update-later").disabled = true;

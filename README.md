@@ -4,6 +4,8 @@
 
 一个无需账号的本地网页，用线路图记录去过的广州地铁站点。已录入广州地铁 19 条运营线路：1 至 14、18、21、22 号线、广佛线和 APM 线，共 318 个不同站点记录（含暂时停用但保留历史打卡的机场南站）。
 
+[查看历代更新日志](CHANGELOG.md) · [下载正式版](https://github.com/Egon-Z/GuangzhouMetro/releases)
+
 ## Windows 与 Android 应用
 
 桌面版和安卓版共用网页代码及离线线路数据。应用作者为 Egon，当前原生包版本为 3.2.0。
@@ -136,7 +138,7 @@ GitHub Actions 会在每次推送和 Pull Request 更新时使用 Node.js 24 自
 
 ## 查看版本
 
-项目使用 Git 保存修改历史。可用 `git tag --list` 查看全部本地版本标签。GitHub 仓库与在线私有站点目前是独立同步的，新增本地提交后需要另行更新线上副本。
+[更新日志](CHANGELOG.md) 按版本列出功能、界面和修复记录。早期版本可用 `git tag --list` 查看本地标签，后续版本可用 `git log --oneline` 查看提交。新增版本时请同步更新日志，正式发布后再补下载链接。GitHub 仓库与在线私有站点目前是独立同步的，新增本地提交后需要另行更新线上副本。
 
 ```powershell
 git log --oneline --decorate  # 查看提交与标签
