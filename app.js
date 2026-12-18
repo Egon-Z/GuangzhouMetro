@@ -1549,6 +1549,40 @@ let dragOriginY = 0;
 
 // 开始拖动地图
 const fingers = new Map();
+let pinch = null;
+
+// 手势期间每帧只变换一次画布，抬手后再重排站名和共线轨道。
+function previewPinch(before, after) {
+    if (!pinch) {
+        const rect = metroMap.getBoundingClientRect();
+        pinch = {rect, start: before, width: rect.width, ...getMapZoomLimits()};
+        metroMap.style.transformOrigin = "0 0";
+        metroMap.style.willChange = "transform";
+    }
+    const p = pinch;
+    p.end = after;
+    if (before.distance > 4 && after.distance > 4)
+        p.width = Math.min(p.maximum, Math.max(p.minimum, p.width * after.distance / before.distance));
+    if (p.frame != null) return;
+    p.frame = requestAnimationFrame(() => {
+        p.frame = null;
+        const scale = p.width / p.rect.width;
+        const x = p.end.x - p.rect.left - (p.start.x - p.rect.left) * scale;
+        const y = p.end.y - p.rect.top - (p.start.y - p.rect.top) * scale;
+        metroMap.style.transform = "translate(" + x + "px," + y + "px) scale(" + scale + ")";
+    });
+}
+
+function finishPinch() {
+    if (!pinch) return;
+    const p = pinch;
+    pinch = null;
+    if (p.frame != null) cancelAnimationFrame(p.frame);
+    metroMap.style.transform = "";
+    metroMap.style.transformOrigin = "";
+    metroMap.style.willChange = "";
+    resizeMap(p.width, p.start, p.end);
+}
 let suppressTapUntil = 0;
 let expandedMap = false;
 const stage = dashboard("map-stage");
@@ -1616,6 +1650,7 @@ function handleStationTap(event, station, marker, group) {
 }
 
 function handleMapTap(event) {
+    if (event.target?.closest?.(".overview-labels")) { lastMapTap = null; return; }
     if (!event.detail || event.target?.closest?.(".station-group") || Date.now() < suppressTapUntil) return;
     const now = Date.now();
     const x = event.clientX, y = event.clientY;
@@ -1658,6 +1693,7 @@ function moveFinger(event) {
     const before = gesture();
     Object.assign(finger, {x:event.clientX, y:event.clientY, moved:true});
     const after = gesture();
+    if (fingers.size >= 2 && globalThis.requestAnimationFrame) return previewPinch(before, after);
     const box = metroMap.parentElement;
     if (before.distance > 4 && after.distance > 4) zoomMap(after.distance / before.distance, before);
     const dy = before.y - after.y;
@@ -1753,7 +1789,7 @@ function endMapDrag(event) {
     pressedTrack = null;
     if (event.pointerType === "touch") {
         if (fingers.get(event.pointerId)?.moved) suppressTapUntil = Date.now() + 450;
-        fingers.delete(event.pointerId);
+        if (fingers.delete(event.pointerId)) finishPinch();
         return;
     }
     isDraggingMap = false;
@@ -2266,9 +2302,26 @@ cancelVisitButton.addEventListener("click", () => {
 });
 
 // 关闭窗口，不修改记录
-closeRecordButton.addEventListener("click", () => {
+function closeStationRecord() {
     recordDialog.close();
     editingStation = null;
+}
+closeRecordButton.addEventListener("click", closeStationRecord);
+
+// 原生 dialog 的遮罩和面板留白都以 dialog 为事件目标。
+function onRecordBackdrop(event) {
+    if (event.target !== recordDialog) return false;
+    const {left, top, right, bottom} = recordDialog.getBoundingClientRect();
+    return event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom;
+}
+let backdropPress = false;
+recordDialog.addEventListener("pointerdown", event => {
+    backdropPress = event.button === 0 && onRecordBackdrop(event);
+});
+recordDialog.addEventListener("pointercancel", () => { backdropPress = false; });
+recordDialog.addEventListener("click", event => {
+    if (backdropPress && onRecordBackdrop(event)) closeStationRecord();
+    backdropPress = false;
 });
 
 function focusStation(id, keepContext = false) {
@@ -2307,7 +2360,7 @@ function focusStation(id, keepContext = false) {
     group?.focus({ preventScroll: true });
 }
 
-function resizeMap(width, anchor) {
+function resizeMap(width, anchor, destination = anchor) {
     hideStationTip();
     const container = metroMap.parentElement;
     lastFitMapWidth = getFitMapWidth();
@@ -2326,8 +2379,8 @@ function resizeMap(width, anchor) {
     metroMap.style.width = `${targetWidth}px`;
     metroMap.style.setProperty("--drawing-height", (targetWidth * metroMap.viewBox.baseVal.height / metroMap.viewBox.baseVal.width) + "px");
     const newRect = metroMap.getBoundingClientRect();
-    container.scrollLeft = Math.max(0, container.scrollLeft + newRect.left + localX * ratio - point.x);
-    container.scrollTop = Math.max(0, container.scrollTop + newRect.top + localY * ratio - point.y);
+    container.scrollLeft = Math.max(0, container.scrollLeft + newRect.left + localX * ratio - (destination || point).x);
+    container.scrollTop = Math.max(0, container.scrollTop + newRect.top + localY * ratio - (destination || point).y);
     updateZoomStatus();
 }
 
@@ -2429,7 +2482,7 @@ function updateOverview(scale) {
             }
         }
     }
-    function place(point, title, color, hub = false) {
+    function place(point, title, color, hub = false, lineId) {
         const w = color ? Math.max(18, title.length * 8 + 6) : title.length * 12 + 2;
         const h = color ? 16 : 14;
         for (const [dx, dy] of [[1,0],[-1,0],[0,-1],[0,1],[1,-1],[-1,-1],[1,1],[-1,1]]) {
@@ -2442,12 +2495,16 @@ function updateOverview(scale) {
             if (nearTrack(x,y,w/2+3,h/2+3)) continue;
             boxes.push({x,y,w,h});
             if (color) layer.appendChild(createSvgElement("rect", {
-                x: x-w/2, y: y-h/2, width: w, height: h, rx: 4, fill: color
+                x: x-w/2, y: y-h/2, width: w, height: h, rx: 4, fill: color,
+                class: "route-badge", "data-track": lineId,
+                opacity: highlighted.size && !highlighted.has(lineId) ? .45 : 1
             }));
             const label = createSvgElement("text", {
                 x, y: y+4, "text-anchor": "middle", class: color ? "route-number" : hub ? "hub-name" : "stop-name"
             });
             if (color) {
+                label.setAttribute("data-track", lineId);
+                if (highlighted.size && !highlighted.has(lineId)) label.setAttribute("opacity", ".65");
                 const [r,g,b] = color.slice(1).match(/../g).map(v => parseInt(v,16));
                 label.setAttribute("fill", (r*299+g*587+b*114 > 145000) ? "#142333" : "white");
             }
@@ -2458,11 +2515,10 @@ function updateOverview(scale) {
         return false;
     }
     for (const line of allLines) {
-        if (highlighted.size && !highlighted.has(line.id)) continue;
         const path = pathsByLine[line.id][0];
         const number = line.name.split("号")[0].replace(/线$/, "");
         const color = dashboard("page").classList.contains("dark") ? nightColor(line.color) : line.color;
-        [path[0], path.at(-1), ...path].some(p => place(p, number, color));
+        [path[0], path.at(-1), ...path].some(p => place(p, number, color, false, line.id));
     }
     const visible = currentStations.filter(s => matchesFilter(s.id) && (!highlighted.size || s.lineIds.some(id => highlighted.has(id))));
     const hubs = visible.filter(s => s.lineIds.length > 1 && s.status !== "temporarily_closed")
@@ -2825,7 +2881,7 @@ function setupOffline() {
     enable.addEventListener("click", enableOffline);
     workers.getRegistration("./").then(async reg => {
         if (!reg?.active || !reg.active.scriptURL.endsWith("/sw.js")) return;
-        const cache = await caches.match("./", {cacheName: "gzmetro-shell-v2.9.1-2"});
+        const cache = await caches.match("./", {cacheName: "gzmetro-shell-v3.0.1"});
         if (cache) ready();
     }).catch(fallback);
 }

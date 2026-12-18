@@ -1166,3 +1166,66 @@ test('滚动条出现后恢复全图保持相同宽度和 100%',async()=>{
     assert.equal(svg.style.width,before);
     assert.equal(app.get('map-zoom-level').textContent,'缩放 100%');
 });
+
+test('点线路编号及色块切换单线，空白清除，多选模式保留已选线路', async () => {
+    const app = await createApp(), svg = app.get('metro-map');
+    async function tap(target) {
+        const e = {target, button:0, pointerId:1, pointerType:'touch', clientX:80, clientY:80};
+        await svg.fire('pointerdown', e);
+        await svg.fire('pointerup', {...e, type:'pointerup'});
+    }
+    const numbers = () => svg.querySelectorAll('.route-number');
+    const [first, second] = numbers().map(n => n.getAttribute('data-track'));
+    assert.ok(first && second && first !== second);
+    const picked = () => Array.from(app.evaluate('highlighted'));
+    await tap(numbers()[0]);
+    assert.deepEqual(picked(), [first]);
+    await tap(svg.querySelectorAll('.route-badge').find(n => n.getAttribute('data-track') === second));
+    assert.deepEqual(picked(), [second]);
+    await app.get('pick-many').click();
+    await tap(numbers()[0]);
+    assert.deepEqual(picked(), [second, first]);
+    await tap(svg);
+    assert.deepEqual(picked(), []);
+});
+
+test('面板外点击保留打卡，面板内点击或从里面拖出不关闭', async () => {
+    const app = await createApp(), d = app.get('station-record-dialog');
+    await app.group('xilang').click();
+    d.getBoundingClientRect = () => ({left:20, top:200, right:360, bottom:700});
+    const inside = {button:0,clientX:100,clientY:240}, outside = {...inside,clientY:80};
+    app.get('record-note').value = '草稿';
+    for (const end of [inside, outside]) {
+        await d.fire('pointerdown', inside);
+        await d.fire('click', end);
+        assert.ok(d.open);
+    }
+    await d.fire('pointerdown', outside);
+    await d.fire('click', outside);
+    assert.equal(d.open, false);
+    assert.equal(app.evaluate('editingStation'), null);
+    assert.ok(app.evaluate('visitedStations.has("xilang")'));
+    assert.equal(app.evaluate('stationRecords.xilang.note'), '');
+});
+
+test('同一帧的双指移动合并预览，松手时提交最新比例并清理动画', async () => {
+    const app = await createApp(), svg = app.get('metro-map');
+    app.evaluate('let frames = [], layouts = 0; globalThis.requestAnimationFrame = fn => frames.push(fn); globalThis.cancelAnimationFrame = id => frames[id-1] = null; const layout = updateOverview; updateOverview = s => { layouts++; layout(s); }');
+    const touch = (type,pointerId,clientX) => svg.fire(type,{pointerType:'touch',pointerId,clientX,clientY:200});
+    const width = svg.getBoundingClientRect().width;
+    await touch('pointerdown',1,200);
+    await touch('pointerdown',2,300);
+    await touch('pointermove',2,350);
+    await touch('pointermove',2,400);
+    assert.equal(app.evaluate('frames.length'),1);
+    app.evaluate('frames[0]()');
+    assert.match(svg.style.transform,/scale\(2\)/);
+    await touch('pointermove',2,450);
+    assert.equal(app.evaluate('layouts'),0);
+    await touch('pointerup',2,450);
+    assert.equal(app.evaluate('frames[1]'),null);
+    assert.equal(svg.style.transform,'');
+    assert.equal(svg.getBoundingClientRect().width,width*2.5);
+    assert.equal(app.evaluate('layouts'),1);
+    await touch('pointercancel',1,200);
+});

@@ -150,6 +150,11 @@ main {
     pointer-events: none;
     font: 600 11px "Microsoft YaHei", sans-serif;
 }
+.overview-labels :is(.route-badge, .route-number) {
+    pointer-events: all;
+    cursor: pointer;
+}
+.route-badge { stroke: transparent; stroke-width: 5px; }
 .hub-name { fill: #203b53; font-weight: 700; }
 .stop-name { fill: #465c70; font-weight: 500; }
 .compact-map .station-label,
