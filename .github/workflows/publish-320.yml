@@ -1,0 +1,33 @@
+name: Publish GuangzhouMetro v3.2.0
+on:
+  push:
+    branches: ['publish/v3.2.0']
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'Egon-Z/GuangzhouMetro'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify all five files
+        working-directory: dist
+        run: |
+          unzip -p GuangzhouMetro-Windows-x64.zip GuangzhouMetro.exe > GuangzhouMetro.exe
+          sha256sum --check SHA256SUMS
+      - name: Upload and compare GitHub digests before publishing
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: Egon-Z/GuangzhouMetro
+        run: |
+          set -euo pipefail
+          gh release create v3.2.0 GuangzhouMetro* --target 542aea58e199b78e109b42b170e53e70b4d76ee1 --draft --title '广州地铁打卡 v3.2.0 · 站点照片、行程记录与沉浸模式' --notes-file notes.md
+          gh release view v3.2.0 --json assets --jq '.assets[] | [.digest[7:], .name] | join("  ")' | LC_ALL=C sort > remote.txt
+          LC_ALL=C sort SHA256SUMS | diff - remote.txt
+          gh release edit v3.2.0 --draft=false --latest
+          test "$(gh api repos/Egon-Z/GuangzhouMetro/releases/latest --jq .tag_name)" = v3.2.0
+          test "$(gh api repos/Egon-Z/GuangzhouMetro/git/ref/tags/v3.2.0 --jq .object.sha)" = 542aea58e199b78e109b42b170e53e70b4d76ee1
