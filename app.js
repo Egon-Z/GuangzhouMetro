@@ -887,7 +887,6 @@ function refreshMapOptions() {
 function renderPickedLines() {
     const bar = dashboard("picked-bar");
     const list = dashboard("picked-lines");
-    const changedHeight = bar.hidden === Boolean(highlighted.size);
     bar.hidden = dashboard("highlight-clear").hidden = !highlighted.size;
     dashboard("pick-one").setAttribute("aria-pressed", String(!multiPick));
     dashboard("pick-many").setAttribute("aria-pressed", String(multiPick));
@@ -909,7 +908,6 @@ function renderPickedLines() {
         }
         list.scrollLeft = list.scrollWidth || 0;
     }
-    if (changedHeight && lastFitMapWidth && lastFitMapWidth !== getFitMapWidth()) resizeMapViewport();
 }
 function setPickMode(multiple) {
     multiPick = multiple;
@@ -1564,7 +1562,7 @@ async function initializeApp() {
         } else {
             renderSelectedLine(stationMap);
         }
-
+        return !!mapLayer?.querySelector(".station-group");
     } catch (error) {
         console.error("网页初始化失败：", error);
 
@@ -2472,7 +2470,7 @@ function switchView() {
 }
 globalThis.addEventListener?.("hashchange", switchView);
 switchView();
-initializeApp();
+const mapReady = initializeApp();
 metroMap.addEventListener("wheel", handleMapWheel, { passive: false });
 // 居中时，画布上下的留白属于外层容器。只转交直接落在留白处的事件。
 const mapBox = metroMap.parentElement;
@@ -3224,14 +3222,14 @@ function setupOffline() {
     enable.addEventListener("click", enableOffline);
     workers.getRegistration("./").then(async reg => {
         if (!reg?.active || !reg.active.scriptURL.endsWith("/sw.js")) return;
-        const cache = await caches.match("./", {cacheName: "gzmetro-shell-v3.2.2"});
+        const cache = await caches.match("./", {cacheName: "gzmetro-shell-v3.3.1"});
         if (cache) ready();
     }).catch(fallback);
 }
 if (globalThis.navigator && globalThis.location) setupOffline();
 
 // 桌面及手机端只传递固定操作，下载地址和校验值由原生端独立获取。
-const metroVersion = "3.2.2";
+const metroVersion = "3.3.1";
 function newerMetroVersion(tag, current = metroVersion) {
     if (typeof tag !== "string" || !/^v(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})$/.test(tag)) return false;
     const parts = tag.slice(1).split(".").map(Number);
@@ -3324,7 +3322,8 @@ function setupUpdates() {
     const standalone = !native && (location.protocol === "file:" || typeof localPreviewData !== "undefined");
     const dialog = dashboard("update-dialog"), status = dashboard("update-status");
     const check = dashboard("check-update"), auto = dashboard("auto-update"), now = dashboard("update-now");
-    let tag = "", manual = false, busy = false;
+    let tag = "", manual = false, busy = false, hot = false;
+    if (native) status.textContent = "兼容的地图更新会自动下载，确认后生效。原生升级仍需安装。";
     function read(key) {
         try { return localStorage.getItem(key); } catch { return null; }
     }
@@ -3358,11 +3357,11 @@ function setupUpdates() {
         if (!native) dialog.close();
         if (standalone) return openPage("download");
         if (!native) return location.reload();
-        progress("正在下载并校验 " + tag + "，请保持应用开启…", true);
+        progress(hot ? "正在应用更新…" : "正在下载并校验 " + tag + "，请保持应用开启…", true);
         now.disabled = dashboard("update-skip").disabled = dashboard("update-later").disabled = true;
         dashboard("update-title").textContent = "正在更新";
         dashboard("update-notes").textContent = status.textContent;
-        native.send("install");
+        native.send(hot ? "apply" : "install");
     });
     dialog.addEventListener("cancel", event => { if (now.disabled) event.preventDefault(); });
     function receive(result) {
@@ -3373,14 +3372,15 @@ function setupUpdates() {
         }
         if (result.message) return progress(result.message);
         if (!newerMetroVersion(result.tag)) return progress("当前已是最新版本 v" + metroVersion);
+        hot = !!native && result.hot === true;
         tag = result.tag;
         progress("发现新版本 " + tag + "，点「检查更新」可再次查看。");
         if (!manual && (!auto.checked || read("metroSkipVersion") === tag)) return;
         if (recordDialog.open || actionDialog.open || dialog.open) return;
-        dashboard("update-title").textContent = "发现新版本 " + tag;
+        dashboard("update-title").textContent = (hot ? "更新已就绪 " : "发现新版本 ") + tag;
         dashboard("update-current").textContent = "当前版本 v" + metroVersion;
         renderUpdateNotes(result.notes);
-        now.textContent = native ? "立即更新" : standalone ? "前往下载" : "刷新更新";
+        now.textContent = hot ? "立即生效" : native ? "立即更新" : standalone ? "前往下载" : "刷新更新";
         dialog.showModal();
     }
     globalThis.metroUpdateResult = receive;
@@ -3412,4 +3412,12 @@ function setupUpdates() {
     check.addEventListener("click", () => run(true));
     if (auto.checked && !globalThis.metroSelfTest) run(false);
 }
-if (globalThis.navigator && globalThis.location) setupUpdates();
+if (globalThis.navigator && globalThis.location) {
+    if (globalThis.MetroUpdates) {
+        mapReady.then(ok => {
+            if (!ok) return;
+            globalThis.MetroUpdates.send("ready:" + metroVersion);
+            setupUpdates();
+        });
+    } else setupUpdates();
+}

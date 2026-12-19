@@ -10,13 +10,13 @@ using Microsoft.Web.WebView2.WinForms;
 [assembly: AssemblyTitle("广州地铁打卡")]
 [assembly: AssemblyCompany("Egon")]
 [assembly: AssemblyProduct("广州地铁打卡")]
-[assembly: AssemblyVersion("3.2.2.0")]
+[assembly: AssemblyVersion("3.3.1.0")]
 
 static class Launcher {
     public static readonly string Home = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Egon", "GuangzhouMetro");
     [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
     [DllImport("kernel32.dll", CharSet=CharSet.Unicode)] static extern IntPtr LoadLibrary(string path);
-    static byte[] Bytes(string name) {
+    public static byte[] Bytes(string name) {
         using (var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(name))
         using (var copy = new MemoryStream()) { stream.CopyTo(copy); return copy.ToArray(); }
     }
@@ -54,6 +54,42 @@ class MapWindow : Form {
     readonly WebView2 web = new WebView2();
     readonly bool testing;
     public int Result;
+    HotPage hot;
+    byte[] active, showing;
+    string waiting;
+    readonly Timer watchdog = new Timer {Interval = 15000};
+
+    void Trial(byte[] page, string version) {
+        waiting = version;
+        showing = page;
+        watchdog.Start();
+    }
+    void Rollback() {
+        watchdog.Stop();
+        waiting = null;
+        showing = hot.Staged ? active : null;
+        active = showing;
+        hot.Rollback(active);
+        web.CoreWebView2.Reload();
+        MessageBox.Show("更新加载失败，已恢复原版",Text);
+    }
+    void HandleUpdate(DesktopUpdates updates, string action) {
+        if (waiting != null) {
+            if (action == "ready:" + waiting) {
+                watchdog.Stop();
+                try {
+                    hot.Commit();
+                    active = showing;
+                    waiting = null;
+                } catch (Exception) { Rollback(); }
+            }
+            return;
+        }
+        if (action == "apply" && hot != null && hot.Staged) {
+            Trial(hot.Page,hot.Expected);
+            web.CoreWebView2.Reload();
+        } else if (action != null && !action.StartsWith("ready:")) updates.Handle(action);
+    }
     public MapWindow(bool test) {
         testing = test;
         Text = "广州地铁打卡";
@@ -79,7 +115,7 @@ class MapWindow : Form {
             core.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.All);
             core.WebResourceRequested += (s,e) => {
                 if (e.Request.Uri.Split('#')[0] == Url)
-                    e.Response = env.CreateWebResourceResponse(Assembly.GetExecutingAssembly().GetManifestResourceStream("map.html"),200,"OK","Content-Type: text/html; charset=utf-8\r\nCache-Control: no-store");
+                    e.Response = env.CreateWebResourceResponse(showing == null ? Assembly.GetExecutingAssembly().GetManifestResourceStream("map.html") : new MemoryStream(showing,false),200,"OK","Content-Type: text/html; charset=utf-8\r\nCache-Control: no-store");
                 else if (e.Request.Uri.StartsWith("https:") || e.Request.Uri.StartsWith("http:"))
                     e.Response = env.CreateWebResourceResponse(null,404,"Not Found","");
             };
@@ -111,9 +147,15 @@ class MapWindow : Form {
                 "window.MetroUpdates={send:action=>window.chrome.webview.postMessage(action)};" +
                 (testing ? "window.metroSelfTest=true;" : ""));
             if (!testing) {
-                var updates = new DesktopUpdates(this, core);
+                hot = new HotPage(Launcher.Home,Assembly.GetExecutingAssembly().GetName().Version.ToString(3),
+                    System.Text.Encoding.ASCII.GetString(Launcher.Bytes("hot-public.txt")), "3.3.0");
+                active = hot.Page;
+                watchdog.Tick += (s,e) => Rollback();
+                FormClosed += (s,e) => watchdog.Dispose();
+                if (active != null) Trial(active,hot.Current);
+                var updates = new DesktopUpdates(this, core, () => hot);
                 core.WebMessageReceived += (s,e) => {
-                    if (e.Source.Split('#')[0] == Url) updates.Handle(e.TryGetWebMessageAsString());
+                    if (e.Source.Split('#')[0] == Url) HandleUpdate(updates,e.TryGetWebMessageAsString());
                 };
             }
             core.Navigate(Url);

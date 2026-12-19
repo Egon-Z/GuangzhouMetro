@@ -23,12 +23,49 @@ public final class Updates {
     private static final String ASSET = "GuangzhouMetro.apk";
     private static final String MIME = "application/vnd.android.package-archive";
     private static final Uri APK = Uri.parse("content://com.egon.guangzhoumetro.update/update.apk");
-    private final Activity activity;
+    private final MainActivity activity;
+    private HotPage hot;
+    private String embedded, active, waiting;
+    private final Runnable rollback = () -> rollbackPage();
+
+    void start() {
+        try {
+            embedded = activity.asset("map.html");
+            String shell = activity.getPackageManager().getPackageInfo(activity.getPackageName(),0).versionName;
+            hot = new HotPage(activity.getFilesDir(),shell,activity.asset("hot-public.txt"),"3.3.0");
+            active = hot.page;
+        } catch (Exception ignored) { hot = null; }
+        if (active != null) trial(active,hot.current);
+        else if (embedded != null) activity.load(embedded);
+    }
+    private void trial(String page, String version) {
+        waiting = version;
+        web.postDelayed(rollback,15000);
+        activity.load(page);
+    }
+    private void rollbackPage() {
+        if (waiting == null || activity.isDestroyed() || activity.isFinishing()) return;
+        web.removeCallbacks(rollback);
+        waiting = null;
+        if (!hot.staged()) active = null;
+        hot.rollback(active);
+        Toast.makeText(activity,"更新加载失败，已恢复原版",Toast.LENGTH_LONG).show();
+        activity.load(active != null ? active : embedded);
+    }
+    private void ready(String version) {
+        if (!version.equals(waiting)) return;
+        web.removeCallbacks(rollback);
+        try {
+            hot.commit();
+            active = hot.page;
+            waiting = null;
+        } catch (IOException e) { rollbackPage(); }
+    }
     private final WebView web;
     private boolean busy;
     private String tag, digest;
 
-    Updates(Activity activity, WebView web) { this.activity = activity; this.web = web; }
+    Updates(MainActivity activity, WebView web) { this.activity = activity; this.web = web; }
 
     // 只授予系统安装器读取这一份 APK 的临时权限。
     public static final class ApkProvider extends ContentProvider {
@@ -50,7 +87,7 @@ public final class Updates {
             if (activity.isFinishing() || activity.isDestroyed()) return;
             if (install) Toast.makeText(activity,value,Toast.LENGTH_LONG).show();
             web.evaluateJavascript("window.metroUpdateResult({" + key + ":" + JSONObject.quote(value)
-                + ",notes:" + JSONObject.quote(notes) + "})",null);
+                + ",hot:" + ("tag".equals(key) && hot != null && hot.staged()) + ",notes:" + JSONObject.quote(notes) + "})",null);
         });
     }
     private void fail(boolean install) {
@@ -66,7 +103,7 @@ public final class Updates {
                 throw new IOException();
             HttpsURLConnection c = (HttpsURLConnection)url.openConnection();
             try {
-                c.setRequestProperty("User-Agent","GuangzhouMetro/3.2.2");
+                c.setRequestProperty("User-Agent","GuangzhouMetro/3.3.1");
                 c.setInstanceFollowRedirects(false);
                 c.setConnectTimeout(12000);
                 c.setReadTimeout(20000);
@@ -99,6 +136,21 @@ public final class Updates {
         tag = release.getString("tag_name");
         if (release.getBoolean("draft") || release.getBoolean("prerelease") ||
             !tag.matches("v(0|[1-9][0-9]{0,4})(\\.(0|[1-9][0-9]{0,4})){2}")) throw new IOException();
+        if (hot != null) {
+            if (!HotPage.newer(tag,hot.current)) {
+                reply("tag",tag,"",false);
+                return;
+            }
+            JSONArray files = release.getJSONArray("assets");
+            for (int j=0;j<files.length();j++) {
+                if (!hot.asset.equals(files.getJSONObject(j).getString("name"))) continue;
+                ByteArrayOutputStream content = new ByteArrayOutputStream();
+                fetch(REPO + "/releases/download/" + tag + "/" + hot.asset,content,HotPage.LIMIT);
+                hot.stage(content.toByteArray(),tag);
+                reply("tag",tag,release.optString("body",""),false);
+                return;
+            }
+        }
         String[] version = tag.substring(1).split("\\.");
         String[] local = activity.getPackageManager().getPackageInfo(activity.getPackageName(),0).versionName.split("\\.");
         for (int i=0;i<3;i++) {
@@ -165,7 +217,17 @@ public final class Updates {
                 catch (RuntimeException e) { Toast.makeText(activity,"无法打开浏览器",Toast.LENGTH_SHORT).show(); }
                 return;
             }
-            if (busy || !("install".equals(action) || "check".equals(action))) return;
+            if (action != null && action.startsWith("ready:")) {
+                ready(action.substring(6));
+                return;
+            }
+            if (waiting != null || busy) return;
+            if ("apply".equals(action)) {
+                if (hot != null && hot.staged()) trial(hot.page,hot.version());
+                else fail(true);
+                return;
+            }
+            if (!("install".equals(action) || "check".equals(action))) return;
             busy = true;
             boolean install = "install".equals(action);
             new Thread(() -> {

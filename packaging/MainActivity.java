@@ -65,12 +65,18 @@ public final class MainActivity extends Activity {
         updates = new Updates(this, web);
         web.addJavascriptInterface(updates, "MetroUpdates");
         web.addJavascriptInterface(new Exporter(), "MetroBackup");
-        try (BufferedReader in = new BufferedReader(new InputStreamReader(getAssets().open("map.html"),StandardCharsets.UTF_8))) {
+        updates.start();
+    }
+    String asset(String name) throws IOException {
+        try (BufferedReader in = new BufferedReader(new InputStreamReader(getAssets().open(name),StandardCharsets.UTF_8))) {
             StringBuilder page = new StringBuilder();
             String line;
             while ((line = in.readLine()) != null) page.append(line).append('\n');
-            web.loadDataWithBaseURL(HOME, page.toString(), "text/html", "UTF-8", HOME);
-        } catch (IOException error) { report("地图加载失败"); }
+            return page.toString();
+        }
+    }
+    void load(String page) {
+        web.loadDataWithBaseURL(HOME, page, "text/html", "UTF-8", HOME);
     }
     private void report(String text) { Toast.makeText(this,text,Toast.LENGTH_LONG).show(); }
     public final class Exporter {

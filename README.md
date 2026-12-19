@@ -8,7 +8,7 @@
 
 ## Windows 与 Android 应用
 
-桌面版和安卓版共用网页代码及离线线路数据。应用作者为 Egon，当前原生包版本为 3.2.2。
+桌面版和安卓版共用网页代码及离线线路数据。应用作者为 Egon，当前原生包版本为 3.3.1。
 
 - 双击 `packaging/build.cmd` 构建两个平台。只构建一个平台时，在 PowerShell 中运行 `.\packaging\build.ps1 Windows` 或 `.\packaging\build.ps1 Android`。使用脚本前可以先运行 test.cmd。
 - 输出位于 `.local/release/`。Windows x64 可运行 GuangzhouMetro.exe，分发用 ZIP 包含 WebView2 声明。需要 .NET Framework 4.6.2 或以上版本及 Microsoft Edge WebView2 Runtime。可用 `GuangzhouMetro.exe --self-test` 在独立配置中验证地图加载，退出码 0 表示成功。
@@ -22,11 +22,19 @@
 
 从 v3.1.0 起，在「我的 → 版本与更新」可关闭启动检查、手动复查、查看更新日志或访问仓库。选择「跳过此版」只影响自动提示。v3.0.x 用户首次升级需手动安装。
 
-- Windows 和 Android 通过 HTTPS 查询 GitHub 最新正式版。检查不会上传打卡、备注或备份。确认后才下载，对照 GitHub 的 SHA-256 校验值，缺少对应文件或校验值时不安装。
+- Windows 和 Android 通过 HTTPS 查询 GitHub 最新正式版。检查不会上传打卡、备注或备份。v3.3.0 起，兼容的地图内容会在检查时下载并验签，点击「立即生效」加载。关闭启动检查后可手动检查。原生安装包仍在确认后下载，并对照 GitHub 的 SHA-256 校验值。
 - Windows 请把 EXE 保存在可写目录。新版通过启动自检后才会替换并重启，旧文件以 .bak 结尾保留在同一目录。校验和启动自检不能代替发布者数字签名。
 - Android 额外检查包名、版本和签名，交给系统确认安装。取消安装会继续使用原版。不要先卸载旧版。
 - 网站检查同一地址的已部署版本，确认后刷新。独立 HTML 查询 GitHub 并引导手动下载，浏览器不能直接替换本地文件。换文件前请导出备份。
+- 首次使用需覆盖安装 v3.3.0。新地图加载成功才会保存到本机，15 秒内未启动则恢复原页面。更新不改变 WebView 的数据地址。更新前仍建议导出备份。
 - 发布时同步修改 index.html、app.js、sw.js、AndroidManifest.xml 和 Metro.cs 中的版本号，提高 Android versionCode。用 v主版本.次版本.修订号 作为正式版标签，上传 GuangzhouMetro.apk 和 GuangzhouMetro.exe 并设为 Latest。原生客户端固定从 Egon-Z/GuangzhouMetro 获取更新。
+
+### 发布兼容的地图内容
+
+1. 只更新网页功能、样式和数据时，同步提升上面的版本号并运行 `packaging\build.cmd Hot`。需要 Node.js 24 和匹配的本地签名密钥。仅当页面兼容 v3.3.0 原生接口和旧数据时才附加热更新包。
+2. 将 `.local/release/GuangzhouMetro-3.3.0.gzm` 附加到对应新版本的 GitHub 正式版。文件名中的 3.3.0 是目标外壳版本。内容版本必须和发布标签相同且高于当前版本。仍可提供 APK、EXE 给新用户和旧客户端。更改原生功能时仅上传完整安装包，避免夹带上次构建的 gzm。
+3. 更新包包含 RSA-SHA256 签名和完整离线页面，最大 4 MiB。客户端使用内置的 `packaging/hot-public.txt` 验证签名、适用外壳和版本。私钥 `.local/hot-signing.pem` 仅保存在构建机，须单独安全备份，禁止上传或分发。丢失后需要发布带新公钥的完整客户端。
+4. 运行 `tests\hot.ps1` 可用一次性密钥测试两端验签和缓存。
 
 ## 离线使用与线路完成
 

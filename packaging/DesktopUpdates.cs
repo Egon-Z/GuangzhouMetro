@@ -24,11 +24,13 @@ sealed class DesktopUpdates {
     Version target;
     bool busy;
 
-    public DesktopUpdates(Form window, CoreWebView2 browser) {
+    readonly Func<HotPage> getHot;
+    public DesktopUpdates(Form window, CoreWebView2 browser, Func<HotPage> pages) {
+        getHot = pages;
         form = window;
         core = browser;
         ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("GuangzhouMetro/3.2.2");
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("GuangzhouMetro/3.3.1");
         client.Timeout = TimeSpan.FromSeconds(40);
         client.MaxResponseContentBufferSize = Limit;
         form.FormClosed += (s,e) => client.Dispose();
@@ -69,6 +71,17 @@ sealed class DesktopUpdates {
         if (info.draft || info.prerelease || !Regex.IsMatch(info.tag_name, @"\Av(0|[1-9]\d{0,4})\.(0|[1-9]\d{0,4})\.(0|[1-9]\d{0,4})\z"))
             throw new InvalidDataException();
         target = new Version(info.tag_name.Substring(1) + ".0");
+        var hot = getHot();
+        if (hot != null && target <= new Version(hot.Current + ".0")) {
+            Reply(new {tag=info.tag_name});
+            return;
+        }
+        if (hot != null && Array.Exists(info.assets, a => a.name == hot.Asset)) {
+            var bytes = await Get(Repo + "/releases/download/" + info.tag_name + "/" + hot.Asset);
+            hot.Stage(bytes,info.tag_name);
+            Reply(new {tag=info.tag_name,notes=info.body,hot=true});
+            return;
+        }
         if (target > Assembly.GetExecutingAssembly().GetName().Version) {
             var asset = Array.Find(info.assets, a => a.name == Asset);
             if (asset == null || !Regex.IsMatch(asset.digest ?? "", @"\Asha256:[a-f0-9]{64}\z")) {

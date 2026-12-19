@@ -992,7 +992,17 @@ main { width: auto; margin: 0; padding: var(--top) 0 0; }
 }
 .selection-mode [aria-pressed=true] { background: var(--paper); color: var(--accent); font-weight: 600; }
 #picked-bar, #picked-lines, #picked-lines button { display: flex; align-items: center; gap: 8px; }
-#picked-bar { padding: 5px 12px; border-bottom: 1px solid var(--edge); font-size: 14px; }
+/* 高亮提示独立于地图布局，切换时保持视口和滚动坐标不变。 */
+#picked-bar {
+    position: absolute; z-index: 3; top: 8px; left: 8px;
+    width: max-content; max-width: calc(100% - 16px); box-sizing: border-box;
+    padding: 3px 8px; font-size: 14px; background: var(--paper);
+    border: 1px solid var(--edge); border-radius: 14px; box-shadow: 0 4px 18px #0a19321f;
+}
+#map-stage.expanded #picked-bar { top: calc(8px + env(safe-area-inset-top)); }
+@container (min-width: 521px) and (max-height: 290px) and (min-aspect-ratio: 3/2) {
+    #picked-bar { left: auto; right: 8px; max-width: calc(100% - 180px); }
+}
 #picked-lines { min-width: 0; overflow-x: auto; padding: 2px; }
 #picked-lines button { color: var(--ink); border: 1px solid var(--edge); border-radius: 18px; flex: none; }
 #picked-lines button::before { content: ""; background: var(--line); width: 11px; height: 11px; border-radius: 50%; }
@@ -1164,7 +1174,7 @@ main { width: auto; margin: 0; padding: var(--top) 0 0; }
 #photo-large { display: block; max-width: 90vw; max-height: 80dvh; object-fit: contain; }
 #close-photo { display: block; margin: 0 0 10px auto; }
 @media (prefers-reduced-motion: no-preference) {
-    #map-stage.expanded :is(.zoom-tools,.map-status) { transition: opacity .2s; }
+    #map-stage.expanded :is(.zoom-tools,.map-status,#picked-bar) { transition: opacity .2s; }
 }
-#map-stage.expanded.immersive :is(.zoom-tools,.map-status):not(:has(:focus-visible)) { opacity: 0; pointer-events: none; }
+#map-stage.expanded.immersive :is(.zoom-tools,.map-status,#picked-bar):not(:has(:focus-visible)) { opacity: 0; pointer-events: none; }
 #map-stage.expanded.immersive .map-status:not(:has(:focus-visible)) #clear-route { pointer-events: none; }

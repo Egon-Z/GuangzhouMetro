@@ -1,4 +1,4 @@
-﻿param([ValidateSet('All','Windows','Android')][string]$Target='All')
+param([ValidateSet('All','Windows','Android','Hot')][string]$Target='All')
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
 $tools=Join-Path $root '.local\toolchain'
@@ -33,6 +33,11 @@ if (!$html.Contains($anchor)) { throw 'Update the native export hook before buil
 $html=$html.Replace($anchor,'if (window.MetroBackup) { window.MetroBackup.save(JSON.stringify(backup, null, 2)); return; }' + $anchor)
 $html=$html.Replace('<title>广州地铁打卡地图</title>','<title>广州地铁打卡</title>')
 [IO.File]::WriteAllText("$work\assets\map.html",$html,$utf8)
+if ($Target -eq 'Hot') {
+    RunTool 'node.exe' @("$PSScriptRoot\hot.cjs","$work\assets\map.html")
+    return
+}
+Copy-Item "$PSScriptRoot\hot-public.txt" "$work\assets\hot-public.txt"
 if ($Target -ne 'Android') {
     Get-PackageFiles 'wv' 'https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/1.0.2903.40/microsoft.web.webview2.1.0.2903.40.nupkg' 'EF128016DD1E51C59178C827ED5B8AA3322C57AFA8675D930F8109505542AD74' 'lib\net462\Microsoft.Web.WebView2.Core.dll'
     $wv="$tools\wv\lib\net462"
@@ -51,8 +56,8 @@ if ($Target -ne 'Android') {
     RunTool "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" @('/nologo','/target:winexe','/platform:x64','/codepage:65001','/optimize+',"/out:$work\$exe","/win32icon:$work\metro.ico",
         "/r:$core","/r:$forms",'/r:System.Windows.Forms.dll','/r:System.Drawing.dll',
         "/resource:$core,Microsoft.Web.WebView2.Core.dll","/resource:$forms,Microsoft.Web.WebView2.WinForms.dll",
-        "/resource:$loader,WebView2Loader.dll","/resource:$work\assets\map.html,map.html",
-        "/resource:$tools\wv\NOTICE.txt,NOTICE.txt","/resource:$tools\wv\LICENSE.txt,LICENSE.txt",'/r:System.Net.Http.dll','/r:System.Web.Extensions.dll',"$PSScriptRoot\DesktopUpdates.cs","$PSScriptRoot\Metro.cs")
+        "/resource:$work\assets\hot-public.txt,hot-public.txt","/resource:$loader,WebView2Loader.dll","/resource:$work\assets\map.html,map.html",
+        "/resource:$tools\wv\NOTICE.txt,NOTICE.txt","/resource:$tools\wv\LICENSE.txt,LICENSE.txt",'/r:System.Net.Http.dll','/r:System.Web.Extensions.dll',"$PSScriptRoot\DesktopUpdates.cs","$PSScriptRoot\Metro.cs","$PSScriptRoot\HotPage.cs")
     Copy-Item -LiteralPath "$work\$exe" -Destination $release -Force
     Copy-Item -LiteralPath "$tools\wv\NOTICE.txt","$tools\wv\LICENSE.txt" -Destination $release -Force
     Compress-Archive -Path "$release\$exe","$release\NOTICE.txt","$release\LICENSE.txt" -DestinationPath "$release\GuangzhouMetro-Windows-x64.zip" -Force
@@ -67,7 +72,7 @@ if ($Target -ne 'Windows') {
     Copy-Item "$root\icon-512.png" "$work\res\drawable-nodpi\metro.png"
     RunTool "$bt\aapt2.exe" @('compile','--dir',"$work\res",'-o',"$work\res.zip")
     RunTool "$bt\aapt2.exe" @('link','-I',$android,'--manifest',"$PSScriptRoot\AndroidManifest.xml",'-A',"$work\assets",'-o',"$work\unsigned.apk","$work\res.zip")
-    RunTool "$bin\javac.exe" @('-encoding','UTF-8','-source','8','-target','8','-Xlint:-options','-J-Duser.language=en','-bootclasspath',"$android;$bt\core-lambda-stubs.jar",'-d',"$work\classes","$PSScriptRoot\MainActivity.java","$PSScriptRoot\Updates.java")
+    RunTool "$bin\javac.exe" @('-encoding','UTF-8','-source','8','-target','8','-Xlint:-options','-J-Duser.language=en','-bootclasspath',"$android;$bt\core-lambda-stubs.jar",'-d',"$work\classes","$PSScriptRoot\MainActivity.java","$PSScriptRoot\Updates.java","$PSScriptRoot\HotPage.java")
     RunTool "$bin\jar.exe" @('cf',"$work\app.jar",'-C',"$work\classes",'.')
     RunTool "$bin\java.exe" @('-cp',"$bt\lib\d8.jar",'com.android.tools.r8.D8','--release','--min-api','26','--lib',$android,'--output',$work,"$work\app.jar")
     RunTool "$bin\jar.exe" @('uf',"$work\unsigned.apk",'-C',$work,'classes.dex')

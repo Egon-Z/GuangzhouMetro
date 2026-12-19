@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="metro-version" content="3.2.2">
+    <meta name="metro-version" content="3.3.1">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#ce1738">
     <link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">
@@ -159,7 +159,7 @@
             <p id="backup-status" role="status">记录保存在此浏览器中，建议定期导出备份。</p>
             </section>
             <details class="panel" id="update-panel">
-                <summary>版本与更新 <span id="app-version">v3.2.2</span></summary>
+                <summary>版本与更新 <span id="app-version">v3.3.1</span></summary>
                 <label><input id="auto-update" type="checkbox" checked> 启动时自动检查更新</label>
                 <div class="map-toolbar">
                     <button id="check-update" type="button">检查更新</button>
@@ -285,11 +285,11 @@
                 <span id="progress-heading" class="sr"></span>
                 <span>已打卡 <b id="visited-count">0</b> / <b id="total-count">0</b> 站 · <b id="completion-rate">0%</b></span>
             </div>
+            <div id="map-stage">
             <div id="picked-bar" hidden>
                 <div id="picked-lines" aria-label="已高亮线路"></div>
                 <button class="star" id="highlight-clear" hidden>清除全部</button>
             </div>
-            <div id="map-stage">
             <button type="button" id="map-undo" aria-live="polite" hidden></button>
             <div class="map-toolbar zoom-tools" role="group" aria-label="地图缩放">
                 <button id="map-zoom-in" aria-label="放大 ＋" type="button" aria-describedby="map-zoom-status" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button>

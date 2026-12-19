@@ -1203,7 +1203,10 @@ test('点线路编号及色块切换单线，空白清除，多选模式保留�
     const [first, second] = numbers().map(n => n.getAttribute('data-track'));
     assert.ok(first && second && first !== second);
     const picked = () => Array.from(app.evaluate('highlighted'));
+    const viewport = () => [svg.style.width, svg.parentElement.scrollLeft, svg.parentElement.scrollTop];
+    const before = viewport();
     await tap(numbers()[0]);
+    assert.deepEqual(viewport(), before);
     assert.deepEqual(picked(), [first]);
     await tap(svg.querySelectorAll('.route-badge').find(n => n.getAttribute('data-track') === second));
     assert.deepEqual(picked(), [second]);
@@ -1212,6 +1215,7 @@ test('点线路编号及色块切换单线，空白清除，多选模式保留�
     assert.deepEqual(picked(), [second, first]);
     await tap(svg);
     assert.deepEqual(picked(), []);
+    assert.deepEqual(viewport(), before);
 });
 
 test('面板外点击保留打卡，面板内点击或从里面拖出不关闭', async () => {
@@ -1275,6 +1279,16 @@ async function mockClient(storage = {}) {
     return app;
 }
 
+test('签名更新准备好后只有点击立即生效才加载，保留打卡记录', async () => {
+    const app = await mockClient({[VISITED]:'["xilang"]'}), g = app.get;
+    assert.equal(await app.evaluate('mapReady'), true);
+    app.evaluate('metroUpdateResult({tag:"v99.0.0",hot:true,notes:"地图更新"})');
+    assert.equal(g('update-now').textContent,'立即生效');
+    assert.equal(app.evaluate('sent.join()'),'check');
+    await g('update-now').click();
+    assert.equal(app.evaluate('sent.join()'),'check,apply');
+    assert.equal(app.storage.getItem(VISITED),'["xilang"]');
+});
 test('启动仅检查，跳过版本后允许手动复查，确认前不下载', async () => {
     const app = await mockClient(), g = app.get;
     const release = 'metroUpdateResult({tag:"v99.1.0",notes:"<img>测试"})';
