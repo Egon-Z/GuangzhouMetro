@@ -8,7 +8,7 @@
 
 ## Windows 与 Android 应用
 
-桌面版和安卓版共用网页代码及离线线路数据。应用作者为 Egon，当前原生包版本为 3.2.0。
+桌面版和安卓版共用网页代码及离线线路数据。应用作者为 Egon，当前原生包版本为 3.2.2。
 
 - 双击 `packaging/build.cmd` 构建两个平台。只构建一个平台时，在 PowerShell 中运行 `.\packaging\build.ps1 Windows` 或 `.\packaging\build.ps1 Android`。使用脚本前可以先运行 test.cmd。
 - 输出位于 `.local/release/`。Windows x64 可运行 GuangzhouMetro.exe，分发用 ZIP 包含 WebView2 声明。需要 .NET Framework 4.6.2 或以上版本及 Microsoft Edge WebView2 Runtime。可用 `GuangzhouMetro.exe --self-test` 在独立配置中验证地图加载，退出码 0 表示成功。

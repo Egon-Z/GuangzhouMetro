@@ -2574,6 +2574,26 @@ recordDialog.addEventListener("click", event => {
     backdropPress = false;
 });
 
+// 键盘收起时容器可能连续改变高度，用户开始操作地图后立即放弃自动定位。
+let pendingCenter = null;
+function cancelCenter() { pendingCenter = null; }
+for (const event of ["pointerdown", "wheel", "keydown"])
+    metroMap.parentElement.addEventListener(event, cancelCenter, { passive: true });
+
+function centerSearchMarker() {
+    if (!pendingCenter) return;
+    const { marker, layer, until } = pendingCenter;
+    if (layer !== mapLayer || Date.now() > until || !marker.parentElement.classList.contains("search-highlight"))
+        return cancelCenter();
+    const box = metroMap.parentElement;
+    const bounds = box.getBoundingClientRect(), rect = metroMap.getBoundingClientRect();
+    const view = metroMap.viewBox.baseVal;
+    const x = (+marker.getAttribute("cx") - view.x) * rect.width / view.width;
+    const y = (+marker.getAttribute("cy") - view.y) * rect.height / view.height;
+    box.scrollLeft = Math.max(0, box.scrollLeft + rect.left + x - bounds.left - box.clientWidth / 2);
+    box.scrollTop = Math.max(0, box.scrollTop + rect.top + y - bounds.top - box.clientHeight / 2);
+}
+
 function focusStation(id, keepContext = false) {
     cancelStationTap();
     openDrawer(null);
@@ -2605,9 +2625,15 @@ function focusStation(id, keepContext = false) {
     refreshMapOptions();
     updateStars();
     group?.classList.add("search-highlight");
-    const reduced = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    group?.scrollIntoView({ behavior: reduced ? "instant" : "smooth", block: "center", inline: "center" });
     group?.focus({ preventScroll: true });
+    const marker = group?.querySelector(".station-marker");
+    if (!marker) return cancelCenter();
+    pendingCenter = { marker, layer: mapLayer, until: Date.now() + 1000 };
+    centerSearchMarker();
+    globalThis.requestAnimationFrame?.(centerSearchMarker);
+    if (!globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches)
+        marker.animate?.([{strokeWidth:"6px"}, {strokeWidth:"11px"}, {strokeWidth:"6px"}],
+            {duration:600, iterations:2});
 }
 
 function resizeMap(width, anchor, destination = anchor) {
@@ -2852,12 +2878,14 @@ function resizeMapViewport() {
     const relativeZoom = metroMap.getBoundingClientRect().width / lastFitMapWidth;
     if (Math.abs(relativeZoom - 1) < 0.001) fitMap();
     else resizeMap(getFitMapWidth() * relativeZoom);
+    centerSearchMarker();
 }
 globalThis.addEventListener?.("resize", resizeMapViewport);
 if (globalThis.ResizeObserver) {
     new ResizeObserver(() => {
         if (mapLayer && lastFitMapWidth && Math.abs(lastFitMapWidth - getFitMapWidth()) > .5)
             resizeMapViewport();
+        else centerSearchMarker();
     }).observe(metroMap.parentElement, {box: "border-box"});
 }
 
@@ -2880,8 +2908,12 @@ function saveSearches(keys) {
 function chooseResult(item, isLine) {
     const key = (isLine ? "line:" : "station:") + item.id;
     saveSearches([key, ...recentSearches.filter(old => old !== key)]);
+    searchInput.blur?.();
     searchInput.value = "";
     if (!isLine) return focusStation(item.id);
+    cancelCenter();
+    focusedStation = null;
+    updateStars();
     dashboard("station-filter").value = "all";
     mapLayer.querySelectorAll(".search-highlight").forEach(el => el.classList.remove("search-highlight"));
     highlighted.delete(item.id);
@@ -2983,11 +3015,21 @@ function renderMatches(submit) {
     searchResults.hidden = false;
     searchResults.replaceChildren();
     if (!query) { searchResults.textContent = "请输入站名或线路。"; return; }
-    const normalized = query.toLowerCase().replace(/\s+/g, "");
+    const compact = query.normalize("NFKC").toLowerCase().replace(/\s+/g, "");
+    const digits = "零一二三四五六七八九";
+    const normalized = compact.replace(/^([一二三四五六七八九十]+)号线$/, (label, n) => {
+        const number = digits.indexOf(n);
+        if (number > 0) return number + "号线";
+        if (/^十[一二三四五六七八九]?$/.test(n)) return (10 + digits.indexOf(n.slice(1))) + "号线";
+        return label;
+    });
+    const stationQuery = compact.length > 1 && compact.endsWith("站") &&
+        !allStations.some(station => station.name.includes(compact)) ? compact.slice(0,-1) : compact;
     const lines = allLines.filter(line => line.name.toLowerCase().startsWith(normalized));
     const latin = /^[a-z]+$/.test(normalized);
     const stations = allStations.filter(station => latin
-        ? stationInitials(station.name).startsWith(normalized) : station.name.includes(query));
+        ? stationInitials(station.name).startsWith(normalized) : station.name.includes(stationQuery));
+    if (!latin) stations.sort((a,b) => Number(b.name === stationQuery) - Number(a.name === stationQuery));
     if (latin) stations.sort((a,b) => a.name.length - b.name.length);
     if (!stations.length && !lines.length) {
         searchResults.textContent = "没有找到对应的站点或线路。";
@@ -3002,7 +3044,7 @@ function renderMatches(submit) {
         searchResults.appendChild(searchButton(label, () => chooseResult(station, false)));
     }
     if (!submit) return;
-    const exact = stations.find(station => station.name === query);
+    const exact = stations.find(station => station.name === stationQuery);
     const line = lines.find(item => item.name.toLowerCase().split("（")[0].replace(/号线$/, "") === normalized);
     if (exact) chooseResult(exact, false);
     else if (line) chooseResult(line, true);
@@ -3182,20 +3224,98 @@ function setupOffline() {
     enable.addEventListener("click", enableOffline);
     workers.getRegistration("./").then(async reg => {
         if (!reg?.active || !reg.active.scriptURL.endsWith("/sw.js")) return;
-        const cache = await caches.match("./", {cacheName: "gzmetro-shell-v3.2.0"});
+        const cache = await caches.match("./", {cacheName: "gzmetro-shell-v3.2.2"});
         if (cache) ready();
     }).catch(fallback);
 }
 if (globalThis.navigator && globalThis.location) setupOffline();
 
 // 桌面及手机端只传递固定操作，下载地址和校验值由原生端独立获取。
-const metroVersion = "3.2.0";
+const metroVersion = "3.2.2";
 function newerMetroVersion(tag, current = metroVersion) {
     if (typeof tag !== "string" || !/^v(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})$/.test(tag)) return false;
     const parts = tag.slice(1).split(".").map(Number);
     const old = current.split(".").map(Number);
     const diff = parts.findIndex((v, i) => v !== old[i]);
     return diff >= 0 && parts[diff] > old[diff];
+}
+
+// 发布说明来自远端，只创建固定的排版元素，链接保留文字，不插入远端 HTML。
+function appendNoteText(parent, text, depth = 0) {
+    // 仅处理常见行内标记。链接和图片显示说明文字，不加载外部资源。
+    const pattern = /(`)([^`]+)\1|!?\[([^\]]+)\]\((?:[^()\n]|\([^()\n]*\))*\)|(\*\*\*|___|\*\*|__|~~|\*|_)(?=\S)(.+?)(?<!\s)\4/g;
+    const tags = {"*":"em", "_":"em", "**":"strong", "__":"strong", "~~":"del", "***":"strong", "___":"strong"};
+    let last = 0;
+    for (const match of depth < 5 ? text.matchAll(pattern) : []) {
+        const [token, code, literal, label, mark, content] = match;
+        if (mark?.startsWith("_") && /[a-z0-9]/i.test(text[match.index-1] || "")) continue;
+        if (last < match.index) parent.appendChild(document.createTextNode(text.slice(last, match.index)));
+        const node = document.createElement(code ? "code" : label ? "span" : tags[mark]);
+        if (code) node.textContent = literal;
+        else if (mark?.length === 3) {
+            const em = document.createElement("em");
+            appendNoteText(em, content, depth + 1);
+            node.appendChild(em);
+        } else appendNoteText(node, label || content, depth + 1);
+        parent.appendChild(node);
+        last = match.index + token.length;
+    }
+    if (!last) parent.textContent = text;
+    else if (last < text.length) parent.appendChild(document.createTextNode(text.slice(last)));
+}
+
+function renderUpdateNotes(notes) {
+    const box = dashboard("update-notes");
+    const source = String(notes || "").trim() || "查看更新日志了解详情。";
+    box.replaceChildren();
+    box.scrollTop = 0;
+    let list = null;
+    let listType = "";
+    let codeBlock = null;
+    for (const raw of source.slice(0, 1800).split(/\r?\n/)) {
+        const line = raw.trim();
+        if (/^(```|~~~)/.test(line)) {
+            list = null;
+            if (codeBlock) codeBlock = null;
+            else {
+                codeBlock = document.createElement("pre");
+                box.appendChild(codeBlock);
+            }
+            continue;
+        }
+        if (codeBlock) {
+            codeBlock.textContent += raw + "\n";
+            continue;
+        }
+        if (!line || /^(?:---+|\*\*\*+|___+)$/.test(line)) {
+            list = null;
+            continue;
+        }
+        const heading = line.match(/^#{1,6}\s+(.+?)(?:\s+#+)?$/) || line.match(/^【(.+)】$/);
+        const item = line.match(/^(?:[-*+•]|(\d+)[.)])\s+(.+)$/);
+        let parent = box;
+        if (item) {
+            const type = item[1] ? "ol" : "ul";
+            if (!list || type !== listType) {
+                list = document.createElement(type);
+                listType = type;
+                if (item[1]) list.start = Number(item[1]);
+                box.appendChild(list);
+            }
+            parent = list;
+        } else list = null;
+        const quote = /^>\s*/.test(line);
+        const block = document.createElement(heading ? "h4" : item ? "li" : quote ? "blockquote" : "p");
+        if (heading) block.className = line.startsWith("###") ? "note-subtitle" : "note-title";
+        appendNoteText(block, heading?.[1] || item?.[2] || line.replace(/^>\s*/, ""));
+        parent.appendChild(block);
+    }
+    if (!box.children.length) box.textContent = "查看更新日志了解详情。";
+    if (source.length > 1800) {
+        const more = document.createElement("p");
+        more.textContent = "…完整内容请查看更新日志。";
+        box.appendChild(more);
+    }
 }
 
 function setupUpdates() {
@@ -3259,7 +3379,7 @@ function setupUpdates() {
         if (recordDialog.open || actionDialog.open || dialog.open) return;
         dashboard("update-title").textContent = "发现新版本 " + tag;
         dashboard("update-current").textContent = "当前版本 v" + metroVersion;
-        dashboard("update-notes").textContent = String(result.notes || "查看更新日志了解详情。").slice(0, 1800);
+        renderUpdateNotes(result.notes);
         now.textContent = native ? "立即更新" : standalone ? "前往下载" : "刷新更新";
         dialog.showModal();
     }

@@ -1,5 +1,5 @@
 // Only cache the public app shell and bundled map data, never login or user requests.
-const VERSION = "gzmetro-shell-v3.2.0";
+const VERSION = "gzmetro-shell-v3.2.2";
 const root = self.registration.scope;
 const assets = new Map([
     ["", 'id="metro-map"'], ["app.js", "function updateOverview"], ["style.css", ".station-marker"],

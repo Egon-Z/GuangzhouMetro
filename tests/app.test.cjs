@@ -344,7 +344,7 @@ test('双击站点定位保留高亮和筛选，单击只打卡一次，右键�
     flush();
     await group.fire('click',{detail:2});
     flush();
-    assert.ok(group.scrolledIntoView && group.classList.contains('search-highlight'));
+    assert.ok(group.focused && group.classList.contains('search-highlight'));
     assert.ok(!g('station-record-dialog').open);
     assert.deepEqual(saved(app), []);
     assert.equal(g('station-filter').value,'unvisited');
@@ -702,8 +702,33 @@ test('搜索完整站名定位、高亮，但不自动打卡', async () => {
     await app.search('体育西路');
     assert.equal(app.get('search-results').children.length, 1);
     assert.ok(app.group(id).classList.contains('search-highlight'));
-    assert.equal(app.group(id).scrolledIntoView, true);
+    assert.equal(app.group(id).focused, true);
     assert.deepEqual(saved(app), []);
+});
+test('点击候选站后站心居中，键盘收起后重新居中，手动操作取消追踪', async () => {
+    const app = await createApp(), g = app.get, svg = g('metro-map'), box = svg.parentElement;
+    box.clientHeight = 310;
+    app.resizeViewport(390, 540);
+    for (const [query, name] of [['体育西路站','体育西路'],['广州 南站','广州南站'],['沙河','沙河'],['机场北','机场北']]) {
+        g('search-query').value = query;
+        await g('search-query').fire('input');
+        await g('search-results').children[0].click();
+        const group = app.group(app.station(name).id);
+        assert.ok(group.classList.contains('search-highlight') && g('search-results').hidden);
+        const marker = group.querySelector('.station-marker');
+        for (const height of [310,550]) {
+            box.clientHeight = height;
+            app.resizeViewport(390, height + 230);
+            const rect = svg.getBoundingClientRect(), view = svg.viewBox.baseVal;
+            assert.ok(Math.abs(rect.left + (marker.getAttribute('cx') - view.x)*rect.width/view.width - 195) < 1);
+            assert.ok(Math.abs(rect.top + (marker.getAttribute('cy') - view.y)*rect.height/view.height - height/2) < 1);
+        }
+    }
+    await box.fire('pointerdown');
+    assert.equal(app.evaluate('pendingCenter'), null);
+    await app.search('十八号线');
+    assert.ok(app.evaluate('highlighted.has("line_18")'));
+    assert.ok(g('favorite-map').hidden);
 });
 test('片段搜索显示多个结果，点击结果定位', async () => {
     const app = await createApp();
@@ -1255,7 +1280,8 @@ test('启动仅检查，跳过版本后允许手动复查，确认前不下载',
     const release = 'metroUpdateResult({tag:"v99.1.0",notes:"<img>测试"})';
     app.evaluate(release);
     assert.ok(g('update-dialog').open);
-    assert.equal(g('update-notes').textContent,'<img>测试');
+    assert.equal(g('update-notes').querySelector('p').textContent,'<img>测试');
+    assert.equal(g('update-notes').querySelector('img'),null);
     await g('update-skip').click();
     assert.equal(app.evaluate('sent.join()'),'check');
     const next = await mockClient(Object.fromEntries(app.storage.values));
@@ -1410,4 +1436,35 @@ test('照片超限、写入失败、导入外部地址均保留已有记录', as
     assert.equal(record(app).xilang.album,undefined);
     await app.importBackup({...backup(['xilang']),version:2,trips:[],photos:{xilang:['https://example.org/a.jpg']}});
     assert.match(status(app),/照片格式错误/);
+});
+
+test('更新弹窗把 v3.2.0 发布说明排成标题、列表和段落', async () => {
+    const app = await mockClient(), box = app.get('update-notes');
+    const notes = "## 本次更新\n- 每站可保存最多 3 张照片和备注。照片在本机压缩，可随备份导出。\n- 查询路线后可按日期保存行程，在「我的」回看途经站和换乘线路。\n- 全屏闲置 3 秒后隐藏工具栏，轻触地图或移动鼠标可唤回。\n- 支持点线路编号高亮、双指缩放预览、点击打卡面板外关闭，以及在「我的」检查更新。\n\n## 下载与升级\n- Android 8.0 及以上可下载 GuangzhouMetro.apk 覆盖安装，请勿先卸载。\n- Windows x64 可运行 GuangzhouMetro.exe，需要 WebView2。分发包 GuangzhouMetro-Windows-x64.zip 含许可说明。\n- 用浏览器打开 GuangzhouMetro-Offline.html 即可离线使用。部署网站请下载 GuangzhouMetro-Web.zip。\n\n升级前建议导出备份。v3.0.x 需手动升级。新备份包含私人照片，请用 v3.2.0 或更新版本恢复。";
+    app.evaluate('metroUpdateResult(' + JSON.stringify({tag:'v99.0.0',notes}) + ')');
+    assert.deepEqual(box.querySelectorAll('h4').map(n=>n.textContent),['本次更新','下载与升级']);
+    assert.deepEqual(box.querySelectorAll('ul').map(n=>n.children.length),[4,3]);
+    assert.match(box.querySelector('li').textContent,/^每站可保存/);
+    assert.match(box.querySelector('p').textContent,/^升级前/);
+});
+
+test('更新说明安全渲染粗体、斜体、行内代码、引用和编号，重开时清除旧内容', async () => {
+    const app = await mockClient(), box = app.get('update-notes');
+    const render = value => app.evaluate('renderUpdateNotes('+JSON.stringify(value)+')');
+    render('### **重要**\r\n1. 支持 *斜体* 与 **加粗**\n2. `x_y` 和 ~~旧版~~\n> [详情](https://example.org)\n<img src=x>\n```js\nconst a = 1;\n```');
+    assert.equal(box.querySelector('h4').querySelector('strong').textContent,'重要');
+    assert.equal(box.querySelector('ol').children.length,2);
+    assert.equal(box.querySelector('ol').querySelector('strong').textContent,'加粗');
+    assert.equal(box.querySelector('em').textContent,'斜体');
+    assert.equal(box.querySelector('code').textContent,'x_y');
+    assert.equal(box.querySelector('del').textContent,'旧版');
+    assert.equal(box.querySelector('blockquote').querySelector('span').textContent,'详情');
+    assert.equal(box.querySelector('pre').textContent.trim(),'const a = 1;');
+    assert.equal(box.querySelector('img'),null);
+    assert.equal(box.querySelector('a'),null);
+    box.scrollTop = 60;
+    render('   ');
+    assert.equal(box.scrollTop,0);
+    assert.equal(box.children.length,1);
+    assert.equal(box.querySelector('p').textContent,'查看更新日志了解详情。');
 });

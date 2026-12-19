@@ -28,7 +28,7 @@ sealed class DesktopUpdates {
         form = window;
         core = browser;
         ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("GuangzhouMetro/3.2.0");
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("GuangzhouMetro/3.2.2");
         client.Timeout = TimeSpan.FromSeconds(40);
         client.MaxResponseContentBufferSize = Limit;
         form.FormClosed += (s,e) => client.Dispose();

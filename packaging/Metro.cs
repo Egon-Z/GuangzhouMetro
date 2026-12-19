@@ -10,7 +10,7 @@ using Microsoft.Web.WebView2.WinForms;
 [assembly: AssemblyTitle("广州地铁打卡")]
 [assembly: AssemblyCompany("Egon")]
 [assembly: AssemblyProduct("广州地铁打卡")]
-[assembly: AssemblyVersion("3.2.0.0")]
+[assembly: AssemblyVersion("3.2.2.0")]
 
 static class Launcher {
     public static readonly string Home = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Egon", "GuangzhouMetro");

@@ -1120,7 +1120,20 @@ main { width: auto; margin: 0; padding: var(--top) 0 0; }
 #update-dialog { box-sizing: border-box; width: min(94vw, 440px); background: var(--paper); color: var(--ink); border: 1px solid var(--edge); border-radius: 18px; padding: 22px; }
 #update-dialog::backdrop { background: rgba(12,25,43,.45); }
 #update-dialog h3 { margin: 0; }
-#update-notes { white-space: pre-wrap; max-height: 38vh; overflow: auto; overflow-wrap: anywhere; line-height: 1.65; margin-bottom: 20px; }
+#update-notes { max-height: 42vh; overflow: auto; overflow-wrap: anywhere; font-size: 14px; line-height: 1.65; margin-bottom: 20px; padding-right: 4px; }
+#update-notes h4 { margin: 16px 0 6px; color: var(--ink); font-size: 16px; }
+#update-notes p, #update-notes :is(ul,ol) { margin: 8px 0; }
+#update-notes :is(ul,ol) { padding-left: 1.45em; }
+#update-notes li + li { margin-top: 6px; }
+#update-notes li::marker { color: var(--accent); }
+#update-notes .note-subtitle { font-size: 15px; }
+#update-notes strong { font-weight: 700; color: var(--ink); }
+#update-notes em { font-style: italic; }
+#update-notes :is(code,pre) { background: var(--tint); color: var(--ink); font: .94em/1.6 Consolas, monospace; border-radius: 5px; padding: 2px 5px; }
+#update-notes pre { white-space: pre-wrap; padding: 10px; }
+#update-notes blockquote { margin: 10px 0; border-left: 3px solid var(--accent); padding-left: 10px; color: var(--muted); }
+#update-notes > :first-child { margin-top: 0; }
+#update-notes > :last-child { margin-bottom: 0; }
 #update-dialog .map-toolbar { display: flex; flex-wrap: wrap; gap: 8px; }
 #update-dialog button { flex: 1 0 auto; }
 #update-dialog #update-now { background: var(--accent); color: var(--paper); border-color: transparent; }

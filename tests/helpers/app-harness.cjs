@@ -111,6 +111,7 @@ async function createApp(options = {}) {
         addEventListener: (name, handler) => { documentListeners[name] = handler; },
         getElementById: get,
         createElement: tag => { const e = new Element(tag); if (tag === 'a') links.push(e); return e; },
+        createTextNode: text => Object.assign(new Element("#text"), {textContent:text}),
         createElementNS: (_, tag) => new Element(tag)
     };
     const viewportListeners = {};
