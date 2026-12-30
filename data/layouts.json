@@ -1591,6 +1591,96 @@
         "x": 4668,
         "y": 2379,
         "labelPosition": "right"
+      },
+      "line_4_guanqiao": {
+        "x": 5659.5,
+        "y": 3813,
+        "labelPosition": "left"
+      },
+      "line_12_jingtai": {
+        "x": 3807,
+        "y": 1965,
+        "labelPosition": "left"
+      },
+      "line_12_keziling": {
+        "x": 3744,
+        "y": 2040,
+        "labelPosition": "right"
+      },
+      "line_12_luhu": {
+        "x": 3798,
+        "y": 2230,
+        "labelPosition": "left"
+      },
+      "jianshe_liumalu": {
+        "x": 3867,
+        "y": 2415,
+        "labelPosition": "top-right"
+      },
+      "line_13_yagang": {
+        "x": 2235,
+        "y": 1020,
+        "labelPosition": "left"
+      },
+      "line_13_qingfeng": {
+        "x": 2385,
+        "y": 1155,
+        "labelPosition": "left"
+      },
+      "line_13_huanggang": {
+        "x": 2511,
+        "y": 1374,
+        "labelPosition": "left"
+      },
+      "line_13_chalong": {
+        "x": 2535,
+        "y": 1824,
+        "labelPosition": "left"
+      },
+      "line_13_songzhou": {
+        "x": 2502,
+        "y": 1974,
+        "labelPosition": "left"
+      },
+      "line_13_luochongwei": {
+        "x": 2514,
+        "y": 2127,
+        "labelPosition": "left"
+      },
+      "line_13_cangbianlu": {
+        "x": 3675,
+        "y": 2415,
+        "labelPosition": "top"
+      },
+      "line_13_zhixin": {
+        "x": 3990,
+        "y": 2415,
+        "labelPosition": "top"
+      },
+      "line_13_meidonglu": {
+        "x": 4203,
+        "y": 2448,
+        "labelPosition": "top"
+      },
+      "line_13_huacheng_north": {
+        "x": 4482,
+        "y": 2607,
+        "labelPosition": "top-right"
+      },
+      "line_13_shipainan": {
+        "x": 4935,
+        "y": 2625,
+        "labelPosition": "top"
+      },
+      "line_13_jida": {
+        "x": 5013,
+        "y": 2577,
+        "labelPosition": "top-right"
+      },
+      "line_13_yuancun_shanding": {
+        "x": 5091,
+        "y": 2598,
+        "labelPosition": "bottom-left"
       }
     },
     "pathsByLine": {
@@ -2465,6 +2555,10 @@
           {
             "x": 5706,
             "y": 3861
+          },
+          {
+            "x": 5659.5,
+            "y": 3813
           },
           {
             "x": 5613,
@@ -4393,9 +4487,43 @@
           {
             "x": 3885,
             "y": 1908
-          }
-        ],
-        [
+          },
+          {
+            "x": 3807,
+            "y": 1965
+          },
+          {
+            "x": 3744,
+            "y": 2040
+          },
+          {
+            "x": 3801,
+            "y": 2115
+          },
+          {
+            "x": 3798,
+            "y": 2230
+          },
+          {
+            "x": 3867,
+            "y": 2415
+          },
+          {
+            "x": 3888,
+            "y": 2526
+          },
+          {
+            "x": 3970,
+            "y": 2615
+          },
+          {
+            "x": 4080,
+            "y": 2730
+          },
+          {
+            "x": 4130,
+            "y": 2870
+          },
           {
             "x": 4251,
             "y": 3015
@@ -4552,6 +4680,82 @@
       ],
       "line_13": [
         [
+          {
+            "x": 2235,
+            "y": 1020
+          },
+          {
+            "x": 2385,
+            "y": 1155
+          },
+          {
+            "x": 2511,
+            "y": 1374
+          },
+          {
+            "x": 2622,
+            "y": 1674
+          },
+          {
+            "x": 2535,
+            "y": 1824
+          },
+          {
+            "x": 2502,
+            "y": 1974
+          },
+          {
+            "x": 2514,
+            "y": 2127
+          },
+          {
+            "x": 2598,
+            "y": 2268
+          },
+          {
+            "x": 2952,
+            "y": 2355
+          },
+          {
+            "x": 3486,
+            "y": 2436
+          },
+          {
+            "x": 3675,
+            "y": 2415
+          },
+          {
+            "x": 3867,
+            "y": 2415
+          },
+          {
+            "x": 3990,
+            "y": 2415
+          },
+          {
+            "x": 4203,
+            "y": 2448
+          },
+          {
+            "x": 4482,
+            "y": 2607
+          },
+          {
+            "x": 4875,
+            "y": 2691
+          },
+          {
+            "x": 4935,
+            "y": 2625
+          },
+          {
+            "x": 5013,
+            "y": 2577
+          },
+          {
+            "x": 5091,
+            "y": 2598
+          },
           {
             "x": 5142,
             "y": 2652
@@ -6836,6 +7040,11 @@
         "y": 3765,
         "labelPosition": "right"
       },
+      "line_4_guanqiao": {
+        "x": 5659.5,
+        "y": 3813,
+        "labelPosition": "left"
+      },
       "line_4_09": {
         "x": 5706,
         "y": 3861,
@@ -7025,6 +7234,10 @@
         {
           "x": 5706,
           "y": 3861
+        },
+        {
+          "x": 5659.5,
+          "y": 3813
         },
         {
           "x": 5613,
@@ -9631,7 +9844,7 @@
     ]
   },
   "line_12": {
-    "viewBox": "1803 1359 3909 2535",
+    "viewBox": "1803 1359 3909 2526",
     "stations": {
       "line_6_01": {
         "x": 1983,
@@ -9677,6 +9890,41 @@
         "x": 3885,
         "y": 1908,
         "labelPosition": "right"
+      },
+      "line_12_jingtai": {
+        "x": 3807,
+        "y": 1965,
+        "labelPosition": "left"
+      },
+      "line_12_keziling": {
+        "x": 3744,
+        "y": 2040,
+        "labelPosition": "right"
+      },
+      "line_11_212": {
+        "x": 3801,
+        "y": 2115,
+        "labelPosition": "top"
+      },
+      "line_12_luhu": {
+        "x": 3798,
+        "y": 2230,
+        "labelPosition": "left"
+      },
+      "jianshe_liumalu": {
+        "x": 3867,
+        "y": 2415,
+        "labelPosition": "top-right"
+      },
+      "martyrs_park": {
+        "x": 3888,
+        "y": 2526,
+        "labelPosition": "top"
+      },
+      "line_6_13": {
+        "x": 4080,
+        "y": 2730,
+        "labelPosition": "top-left"
       },
       "line_12_229": {
         "x": 4251,
@@ -9933,9 +10181,43 @@
         {
           "x": 3885,
           "y": 1908
-        }
-      ],
-      [
+        },
+        {
+          "x": 3807,
+          "y": 1965
+        },
+        {
+          "x": 3744,
+          "y": 2040
+        },
+        {
+          "x": 3801,
+          "y": 2115
+        },
+        {
+          "x": 3798,
+          "y": 2230
+        },
+        {
+          "x": 3867,
+          "y": 2415
+        },
+        {
+          "x": 3888,
+          "y": 2526
+        },
+        {
+          "x": 3970,
+          "y": 2615
+        },
+        {
+          "x": 4080,
+          "y": 2730
+        },
+        {
+          "x": 4130,
+          "y": 2870
+        },
         {
           "x": 4251,
           "y": 3015
@@ -10092,8 +10374,103 @@
     ]
   },
   "line_13": {
-    "viewBox": "4962 2460 2550 924",
+    "viewBox": "2055 840 5457 2544",
     "stations": {
+      "line_13_yagang": {
+        "x": 2235,
+        "y": 1020,
+        "labelPosition": "left"
+      },
+      "line_13_qingfeng": {
+        "x": 2385,
+        "y": 1155,
+        "labelPosition": "left"
+      },
+      "line_13_huanggang": {
+        "x": 2511,
+        "y": 1374,
+        "labelPosition": "left"
+      },
+      "line_12_224": {
+        "x": 2622,
+        "y": 1674,
+        "labelPosition": "top"
+      },
+      "line_13_chalong": {
+        "x": 2535,
+        "y": 1824,
+        "labelPosition": "left"
+      },
+      "line_13_songzhou": {
+        "x": 2502,
+        "y": 1974,
+        "labelPosition": "left"
+      },
+      "line_13_luochongwei": {
+        "x": 2514,
+        "y": 2127,
+        "labelPosition": "left"
+      },
+      "line_5_04": {
+        "x": 2598,
+        "y": 2268,
+        "labelPosition": "bottom-right"
+      },
+      "line_8_11": {
+        "x": 2952,
+        "y": 2355,
+        "labelPosition": "top-right"
+      },
+      "jiniantang": {
+        "x": 3486,
+        "y": 2436,
+        "labelPosition": "right"
+      },
+      "line_13_cangbianlu": {
+        "x": 3675,
+        "y": 2415,
+        "labelPosition": "top"
+      },
+      "jianshe_liumalu": {
+        "x": 3867,
+        "y": 2415,
+        "labelPosition": "top-right"
+      },
+      "line_13_zhixin": {
+        "x": 3990,
+        "y": 2415,
+        "labelPosition": "top"
+      },
+      "line_13_meidonglu": {
+        "x": 4203,
+        "y": 2448,
+        "labelPosition": "top"
+      },
+      "line_13_huacheng_north": {
+        "x": 4482,
+        "y": 2607,
+        "labelPosition": "top-right"
+      },
+      "line_18_270": {
+        "x": 4875,
+        "y": 2691,
+        "labelPosition": "right"
+      },
+      "line_13_shipainan": {
+        "x": 4935,
+        "y": 2625,
+        "labelPosition": "top"
+      },
+      "line_13_jida": {
+        "x": 5013,
+        "y": 2577,
+        "labelPosition": "top-right"
+      },
+      "line_13_yuancun_shanding": {
+        "x": 5091,
+        "y": 2598,
+        "labelPosition": "bottom-left"
+      },
       "line_11_207": {
         "x": 5142,
         "y": 2652,
@@ -10172,6 +10549,82 @@
     },
     "paths": [
       [
+        {
+          "x": 2235,
+          "y": 1020
+        },
+        {
+          "x": 2385,
+          "y": 1155
+        },
+        {
+          "x": 2511,
+          "y": 1374
+        },
+        {
+          "x": 2622,
+          "y": 1674
+        },
+        {
+          "x": 2535,
+          "y": 1824
+        },
+        {
+          "x": 2502,
+          "y": 1974
+        },
+        {
+          "x": 2514,
+          "y": 2127
+        },
+        {
+          "x": 2598,
+          "y": 2268
+        },
+        {
+          "x": 2952,
+          "y": 2355
+        },
+        {
+          "x": 3486,
+          "y": 2436
+        },
+        {
+          "x": 3675,
+          "y": 2415
+        },
+        {
+          "x": 3867,
+          "y": 2415
+        },
+        {
+          "x": 3990,
+          "y": 2415
+        },
+        {
+          "x": 4203,
+          "y": 2448
+        },
+        {
+          "x": 4482,
+          "y": 2607
+        },
+        {
+          "x": 4875,
+          "y": 2691
+        },
+        {
+          "x": 4935,
+          "y": 2625
+        },
+        {
+          "x": 5013,
+          "y": 2577
+        },
+        {
+          "x": 5091,
+          "y": 2598
+        },
         {
           "x": 5142,
           "y": 2652

@@ -48,7 +48,7 @@ test('所有线路路径和画布尺寸均为有效数字，站点不共用坐�
         }
     }
 });
-test('主支线覆盖全部站点，11号线闭合，12号线运营段保持分开', () => {
+test('主支线覆盖全部站点，11号线闭合，12号线全线贯通', () => {
     for (const line of lines) if (line.segments) {
         assert.deepEqual([...new Set(line.segments.flat())].sort(), [...line.stationIds].sort(), line.id);
         assert.equal(layouts[line.id].paths.length, line.segments.length, line.id);
@@ -57,7 +57,10 @@ test('主支线覆盖全部站点，11号线闭合，12号线运营段保持分�
     assert.equal(ring[0], ring.at(-1));
     const path = layouts.line_11.paths[0];
     assert.deepEqual(path[0], path.at(-1));
-    assert.equal(lines.find(l => l.id === 'line_12').segments.length, 2);
+    assert.equal(lines.find(l => l.id === 'line_12').stationIds.length, 25);
+    assert.equal(layouts.line_12.paths.length, 1);
+    assert.equal(lines.find(l => l.id === 'line_13').stationIds.length, 34);
+    assert.equal(lines.find(l => l.id === 'line_4').stationIds.length, 24);
 });
 test('app.js引用的页面ID确实存在，且HTML没有重复ID', () => {
     const ids = [...read('index.html').matchAll(/id="([^"]+)"/g)].map(m => m[1]);

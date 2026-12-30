@@ -75,6 +75,11 @@ progressButton.setAttribute("aria-pressed", "true");
 let sections = [];
 let journeyEdges = null;
 let journeyPoints = [];
+// 官桥北是城际站；仅下列两座地铁站构成独立的站内步行换乘边。
+const walkingLine = {id:"walk_transfer", name:"站内步行换乘", color:"#74818c"};
+const walkingPairs = [["line_5_08", "jianshe_liumalu"]];
+const isWalkPair = (a,b) => walkingPairs.some(([x,y]) => (a===x && b===y) || (a===y && b===x));
+const routeLine = id => id===walkingLine.id ? walkingLine : allLines.find(l => l.id===id);
 progressButton.addEventListener("click", () => {
     progressButton.setAttribute("aria-pressed", String(progressButton.getAttribute("aria-pressed") !== "true"));
     refreshSections();
@@ -89,6 +94,10 @@ function refreshSections() {
         if (complete) count++;
         const lit = journeyEdges ? journeyEdges.has([lineId,from,to].join(":")) : enabled && complete;
         path.setAttribute("display", lit ? "inline" : "none");
+    }
+    for (const path of metroMap.querySelectorAll(".walk-connector")) {
+        const [a,b] = path.getAttribute("data-walk").split(":");
+        path.setAttribute("stroke", journeyEdges?.has([walkingLine.id,a,b].join(":")) ? "#f39c12" : "#74818c");
     }
     metroMap.classList.toggle("show-progress", !!journeyEdges || enabled && count > 0);
     document.getElementById("route-summary").textContent = journeyEdges ? "正在显示规划路线" :
@@ -808,14 +817,20 @@ function buildNetwork() {
             }
         }
     }
+    for (const segment of walkingPairs) {
+        const [a,b] = segment;
+        if (!network.has(a) || !network.has(b)) continue;
+        network.get(a).push({to:b,line:walkingLine,segment});
+        network.get(b).push({to:a,line:walkingLine,segment});
+    }
 }
 
 function findJourney(start, end, fewStops) {
-    const queue = [{id:start, changes:0, stops:0, previous:null}];
+    const queue = [{id:start, changes:0, stops:0, walks:0, previous:null}];
     const seen = new Set();
     const compare = (a,b) => fewStops
-        ? a.stops - b.stops || a.changes - b.changes
-        : a.changes - b.changes || a.stops - b.stops;
+        ? a.stops - b.stops || a.changes - b.changes || a.walks-b.walks
+        : a.changes - b.changes || a.stops - b.stops || a.walks-b.walks;
     while (queue.length) {
         queue.sort(compare);
         const node = queue.shift();
@@ -824,11 +839,13 @@ function findJourney(start, end, fewStops) {
         seen.add(key);
         if (node.id === end) return node;
         for (const {to, line, segment} of network.get(node.id)) {
-            const change = node.segment && node.segment !== segment;
+            const change = node.segment && node.segment !== segment && node.line !== walkingLine;
+            const walking = line === walkingLine;
             if (change && stopIndex.get(node.id).status === "temporarily_closed") continue;
             queue.push({id:to, line, segment, previous:node,
                 changes:node.changes + (change ? 1 : 0),
-                stops:node.stops + (stopIndex.get(to).status === "temporarily_closed" ? 0 : 1)});
+                stops:node.stops + (walking || stopIndex.get(to).status === "temporarily_closed" ? 0 : 1),
+                walks:node.walks + (walking ? 1 : 0)});
         }
     }
     return null;
@@ -1253,9 +1270,9 @@ function cleanTrip(trip) {
     if (!realDay(trip?.date) || !Array.isArray(trip.legs) || !trip.legs.length || trip.legs.length > 100)
         throw new Error("行程格式不正确。");
     const legs = trip.legs.map((leg, i) => {
-        const line = allLines.find(l => l.id === leg?.line);
+        const line = routeLine(leg?.line);
         if (!line || !Array.isArray(leg.ids) || leg.ids.length < 2 || leg.ids.length > 500 ||
-            !leg.ids.every(id => stopIndex.get(id)?.lineIds.includes(line.id)) ||
+            !(line === walkingLine ? leg.ids.length === 2 && isWalkPair(...leg.ids) : leg.ids.every(id => stopIndex.get(id)?.lineIds.includes(line.id))) ||
             (i && trip.legs[i-1].ids.at(-1) !== leg.ids[0])) throw new Error("行程站点不正确。");
         return {line:line.id, ids:leg.ids};
     });
@@ -1284,7 +1301,7 @@ function renderTrips() {
         title.textContent = trip.date + "　" + name(legs[0].ids[0]) + " → " + name(legs.at(-1).ids.at(-1));
         row.appendChild(title);
         for (const leg of legs) {
-            const line = allLines.find(l => l.id === leg.line);
+            const line = routeLine(leg.line);
             const text = document.createElement("p");
             text.style.setProperty("--line", line.color);
             text.textContent = line.name + " · " + leg.ids.map(name).join(" → ");
@@ -1374,15 +1391,15 @@ function planJourney(event) {
     }
     const summary = document.createElement("strong");
     summary.textContent = start.name + " 至 " + end.name + "　" + result.stops + " 站 · " +
-        (result.changes ? "换乘 " + result.changes + " 次" : "直达");
+        (result.changes ? "换乘 " + result.changes + " 次" : result.walks ? "站内步行" : "直达") + (result.walks && result.changes ? " · 含站内步行" : "");
     itinerary.appendChild(summary);
     for (const [i, {line, names}] of legs.entries()) {
         const leg = document.createElement("details");
         leg.style.setProperty("--line", line.color);
         const heading = document.createElement("summary");
         const action = !i ? "乘坐" : legs[i-1].line === line ? "切换主支线" : "换乘";
-        heading.textContent = names[0] + " " + action + " " + line.name + " 至 " +
-            names.at(-1) + " · " + (names.length - 1) + " 站";
+        heading.textContent = line === walkingLine ? names[0] + " 站内步行至 " + names.at(-1) + " · 不计乘车站数" :
+            names[0] + " " + action + " " + line.name + " 至 " + names.at(-1) + " · " + (names.length - 1) + " 站";
         const stops = document.createElement("p");
         stops.textContent = names.join(" · ");
         leg.append(heading, stops);
@@ -1404,6 +1421,8 @@ function planJourney(event) {
     // 站间弯道可能超出站点范围，取完整路径包围盒。
     journeyPoints = sections.filter(s => journeyEdges.has([s.lineId,s.from,s.to].join(":")))
         .flatMap(s => s.points);
+    for (const [a,b] of walkingPairs) if (journeyEdges.has([walkingLine.id,a,b].join(":")))
+        journeyPoints.push(allLayouts.all.stations[a], allLayouts.all.stations[b]);
     frameJourney();
 }
 
@@ -2373,6 +2392,12 @@ function renderAllLines(stationMap) {
         class: "highlight-layer", "aria-hidden": "true", "pointer-events": "none"
     }), mapLayer.querySelector(".station-group"));
     installSharedRuns(routes);
+    for (const [a,b] of walkingPairs) {
+        const p = layout.stations[a], q = layout.stations[b];
+        if (!p || !q) continue;
+        const link = createSvgElement("path", {class:"walk-connector", "data-walk":a+":"+b, d:`M${p.x} ${p.y} L${q.x} ${q.y}`, fill:"none", stroke:"#74818c", "stroke-width":"8", "stroke-dasharray":"12 10", "pointer-events":"none", "aria-label":"淘金—建设六马路站内步行换乘"});
+        mapLayer.insertBefore(link, mapLayer.querySelector(".station-group"));
+    }
 
     metroMap.setAttribute("viewBox", layout.viewBox);
     placeStationLabels();
@@ -2963,23 +2988,23 @@ function showRecentSearches() {
 }
 // 按广州站名读音索引，避免依赖在线拼音服务。
 const initialGroups = {
-    "x": "西心夏萧翔秀晓溪新学小浔暹香雪谢墟下霄冼",
-    "l": "塱路烈陵里洛龙林沥隆猎萝鹭莲岭流乐良料落礌澜",
+    "x": "西心夏萧翔秀晓溪新学小浔暹香雪谢墟下霄冼信",
+    "l": "塱路烈陵里洛龙林沥隆猎萝鹭莲岭流乐良料落礌澜罗六麓",
     "k": "坑口客科柯魁",
     "h": "花黄禾化火海会和汉华河横湖虹凰鹤红何慧",
     "d": "地东大道顶低动德洞的碟都棣岛灯",
     "w": "湾望文五万围尾物务卫旺",
     "f": "芳飞方峰坊丰福凤风枫妇",
-    "c": "村长陈祠场车昌城涌邨冲彩赤草从",
-    "s": "沙寿所士山三市石师胜盛双苏深水上寺神识树世厦",
-    "j": "家讲箕嘉江纪机京滘蕉金角架锦井姬加聚景漖菊君济季剧",
+    "c": "村长陈祠场车昌城涌邨冲彩赤草从槎仓",
+    "s": "沙寿所士山三市石师胜盛双苏深水上寺神识树世厦松设",
+    "j": "家讲箕嘉江纪机京滘蕉金角架锦井姬加聚景漖菊君济季剧建暨",
     "m": "门梅庙木美磨马",
     "g": "公广岗宫高归官阁港果干工馆观桂",
-    "y": "园杨育云元越永医院燕禺运羊员韵鱼盈意一裕业药逸",
+    "y": "园杨育云元越永医院燕禺运羊员韵鱼盈意一裕业药逸鸦",
     "q": "前桥碁庆汽区清顷千奇",
     "n": "农念南",
     "t": "体堂泰同塘塔天坦淘潭头团亭台棠太汤田",
-    "z": "中州站珠洲增造庄植钟掌梓竹知镇智舟朱朝祖",
+    "z": "中州站珠洲增造庄植钟掌梓竹知镇智舟朱朝祖子执",
     "b": "边白壁北傍八保贝湴博板步宝布滨",
     "e": "二鹅儿",
     "p": "浦番牌圃埔平坪琶彭普陂",
@@ -3222,14 +3247,14 @@ function setupOffline() {
     enable.addEventListener("click", enableOffline);
     workers.getRegistration("./").then(async reg => {
         if (!reg?.active || !reg.active.scriptURL.endsWith("/sw.js")) return;
-        const cache = await caches.match("./", {cacheName: "gzmetro-shell-v3.3.1"});
+        const cache = await caches.match("./", {cacheName: "gzmetro-shell-v3.3.2"});
         if (cache) ready();
     }).catch(fallback);
 }
 if (globalThis.navigator && globalThis.location) setupOffline();
 
 // 桌面及手机端只传递固定操作，下载地址和校验值由原生端独立获取。
-const metroVersion = "3.3.1";
+const metroVersion = "3.3.2";
 function newerMetroVersion(tag, current = metroVersion) {
     if (typeof tag !== "string" || !/^v(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})$/.test(tag)) return false;
     const parts = tag.slice(1).split(".").map(Number);

@@ -2,13 +2,13 @@
 
 [![Tests](https://github.com/Egon-Z/GuangzhouMetro/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/Egon-Z/GuangzhouMetro/actions/workflows/tests.yml)
 
-一个无需账号的本地网页，用线路图记录去过的广州地铁站点。已录入广州地铁 19 条运营线路：1 至 14、18、21、22 号线、广佛线和 APM 线，共 318 个不同站点记录（含暂时停用但保留历史打卡的机场南站）。
+一个无需账号的本地网页，用线路图记录去过的广州地铁站点。已录入广州地铁 19 条运营线路：1 至 14、18、21、22 号线、广佛线和 APM 线，共 336 个不同站点记录（含暂时停用但保留历史打卡的机场南站）。
 
 [查看历代更新日志](CHANGELOG.md) · [下载正式版](https://github.com/Egon-Z/GuangzhouMetro/releases)
 
 ## Windows 与 Android 应用
 
-桌面版和安卓版共用网页代码及离线线路数据。应用作者为 Egon，当前原生包版本为 3.3.1。
+桌面版和安卓版共用网页代码及离线线路数据。应用作者为 Egon，当前原生包版本为 3.3.2。
 
 - 双击 `packaging/build.cmd` 构建两个平台。只构建一个平台时，在 PowerShell 中运行 `.\packaging\build.ps1 Windows` 或 `.\packaging\build.ps1 Android`。使用脚本前可以先运行 test.cmd。
 - 输出位于 `.local/release/`。Windows x64 可运行 GuangzhouMetro.exe，分发用 ZIP 包含 WebView2 声明。需要 .NET Framework 4.6.2 或以上版本及 Microsoft Edge WebView2 Runtime。可用 `GuangzhouMetro.exe --self-test` 在独立配置中验证地图加载，退出码 0 表示成功。
@@ -41,7 +41,7 @@
 - 在「我的」展开「离线地图与桌面安装」，联网点击「启用离线地图」，等到提示就绪再断网。请在个人设备上使用，离线副本可在断网时直接打开。清除站点数据会同时移除本地记录，请先导出备份。
 - 安装入口由设备和浏览器决定。可使用安装按钮或手机浏览器的「添加到主屏幕」。桌面版有时使用独立存储，第一次打开请联网检查缓存与记录。
 - 独立 HTML 含地图数据，不包含个人打卡。可运行 start.ps1 -NoOpen 生成 .local/preview.html，发布时复制为站点根目录下的 offline.html。请用支持本地网页的浏览器打开，使用 JSON 备份迁移，不会自动同步。
-- 全网和线路进度只计算在营站点。当前地图保留 318 站，其中 317 站计入进度，3 号线为 33 站。机场南的历史记录、日历与收藏保留，打卡足迹按相邻在营站点亮。全部在营站打卡后显示「✓ 全线完成」。撤销或取消打卡会同步更新。
+- 全网和线路进度只计算在营站点。当前地图保留 336 站，其中 335 站计入进度，3 号线为 33 站。机场南的历史记录、日历与收藏保留，打卡足迹按相邻在营站点亮。全部在营站打卡后显示「✓ 全线完成」。撤销或取消打卡会同步更新。
 - 部署时一并提供 sw.js、manifest.webmanifest 和两张 PNG 图标。更新离线资源时同步修改 sw.js 和 app.js 中的缓存版本号。
 
 ## 现有功能
@@ -125,7 +125,7 @@ GuangzhouMetro/
 
 同一个换乘站在多条线路中使用相同的站点 ID，图形、打卡记录与全线路统计只计一次。示意图不代表实际地理位置。3 号线机场南站因白云机场 T1 改造暂时停止对外服务，项目保留此站以便记录历史到访。线路和临时运营状态仍需随官方信息更新。
 
-全网和单线布局按[用户指定的高德线网图](https://maps.amap.com/ssr/subway/guangzhou-4401)重新排布。使用该页公开加载的[广州线网布局数据](https://m.amap.com/subway/data/4401_drw_guangzhou.json)中的站点坐标、站名方向、线路转弯路径及颜色；所有坐标统一放大三倍以容纳站名，遇到文字碰撞时自动避让。318 个站点全部匹配，原有站点 ID 和打卡记录保持对应。
+全网和单线布局按[用户指定的高德线网图](https://maps.amap.com/ssr/subway/guangzhou-4401)重新排布。使用该页公开加载的[广州线网布局数据](https://m.amap.com/subway/data/4401_drw_guangzhou.json)中的站点坐标、站名方向、线路转弯路径及颜色；所有坐标统一放大三倍以容纳站名，遇到文字碰撞时自动避让。原有 318 个站点全部匹配；2026-12-30 新增 18 个站点采用既有线路锚点的示意布局，保留原站点 ID 和打卡记录。12、13 号线全线贯通，4 号线新增官桥。建设六马路与淘金按独立站点的站内步行换乘处理，步行不计乘车区间。
 
 本次新增线路的站序参考[高德地图广州地铁线路页](https://ditu.amap.com/ssr/subway/guangzhou-4401)；3 号线 34 站、4 号线 23 站、5 号线 30 站也与[广州地铁集团 2026 年度跟踪评级报告](https://static.cninfo.com.cn/finalpage/2026-05-29/1225339298.PDF)核对。机场南站的暂时停用信息见[广州地铁集团公告](https://www.gzmtr.com/ygwm/xwzx/gsxw/202606/t20260612_86560.html)。
 

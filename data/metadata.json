@@ -7,20 +7,22 @@
     "佛山地铁",
     "有轨电车"
   ],
-  "dataVersion": "2026-12-13",
-  "verificationStatus": "layout-matched-to-amap",
+  "dataVersion": "2026-12-30",
+  "verificationStatus": "opening-confirmed-schematic-extensions",
   "notes": [
-    "已录入1至14、18、21、22号线、广佛线、APM线；3、14号线含支线，11号线为环线，12号线运营段分别绘制。",
+    "已录入1至14、18、21、22号线、广佛线、APM线；3、14号线含支线，11号线为环线，12号线全线贯通。",
     "机场南站因白云机场T1改造暂时停止对外服务，仍保留在线路和历史打卡中",
-    "同一换乘站使用同一个站点ID；总览图只显示一次，统计去重",
-    "站名、示意图坐标、八方向站名位置、线路转弯路径和线路颜色匹配用户指定高德页面；318个站点全部匹配，沿用原站点ID",
-    "12号线中段和13号线二期西段在2026-11-28官方报道中仍计划年底开通，未作为运营段连通。"
+    "同名换乘站使用原有统一站点ID；不同名称的站内步行换乘站保留各自ID，统计不合并。",
+    "既有318站沿用高德示意布局及全部原站点ID；18条新增站点记录按官方站序及既有换乘锚点绘制示意布局。",
+    "2026-12-30：12号线中段、13号线二期西段和4号线官桥站正式开通。建设六马路与淘金保留独立打卡ID，使用站内步行换乘。"
   ],
   "sources": [
     "https://maps.amap.com/ssr/subway/guangzhou-4401",
     "https://m.amap.com/subway/data/4401_drw_guangzhou.json",
     "https://static.cninfo.com.cn/finalpage/2026-05-29/1225339298.PDF",
     "https://www.gzmtr.com/ygwm/xwzx/gsxw/202606/t20260612_86560.html",
-    "https://www.guangzhou.gov.cn/content/1dd1e65e-28c9-441a-be95-42286dcf76d8"
+    "https://www.guangzhou.gov.cn/content/1dd1e65e-28c9-441a-be95-42286dcf76d8",
+    "https://www.guangzhou.gov.cn/content/53e7b373-9186-4827-b391-a1da2d45e444",
+    "https://www.gz.gov.cn/zwfw/zxfw/jtfw/content/post_11161558.html"
   ]
 }

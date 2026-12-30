@@ -475,7 +475,7 @@ test('路线偏好和高亮同步，退出恢复足迹，不写入打卡', async
     assert.equal(app.storage.values.has(VISITED), false);
 });
 
-test('环线可过首尾，12号线不跨未通段，支线标明衔接，停用站不可选', async () => {
+test('环线可过首尾，12号线贯通，支线标明衔接，停用站不可选', async () => {
     const app = await createApp();
     const plan = async (a,b) => {
         app.get('origin').value = a;
@@ -484,7 +484,11 @@ test('环线可过首尾，12号线不跨未通段，支线标明衔接，停用
         return app.get('itinerary').children[0]?.textContent || app.get('itinerary').textContent;
     };
     assert.match(await plan('大塘','龙潭'), /1 站 · 直达/);
-    assert.match(await plan('广州体育馆','二沙岛'), /换乘/);
+    assert.match(await plan('广州体育馆','二沙岛'), /8 站 · 直达/);
+    assert.match(await plan('纪念堂','冼村'), /6 站 · 直达/);
+    assert.match(await plan('新造','石碁'), /2 站 · 直达/);
+    assert.match(await plan('淘金','建设六马路'), /0 站 · 站内步行/);
+    assert.match(await plan('建设六马路','淘金'), /0 站 · 站内步行/);
     assert.match(await plan('太平','红卫'), /换乘 1 次/);
     assert.match(await plan('机场南','机场北'), /停用/);
     assert.match(await plan('机场北','高增'), /1 站 · 直达/);
@@ -558,14 +562,14 @@ test('隔站不点亮，补齐中间站亮两段，切换足迹和取消打卡�
     assert.equal(lit(), 0);
 });
 
-test('全量打卡覆盖所有区间，环线闭合且12号线不跨段', async () => {
+test('全量打卡覆盖所有区间，环线闭合且12号线全线贯通', async () => {
     const ids = data['./data/stations.json'].map(s => s.id);
     const app = await createApp({storage:{[VISITED]:JSON.stringify(ids)}});
-    assert.match(app.get('route-summary').textContent, /380 \/ 380/);
+    assert.match(app.get('route-summary').textContent, /408 \/ 408/);
     await app.single('line_11');
     assert.match(app.get('route-summary').textContent, /30 \/ 30/);
     await app.single('line_12');
-    assert.match(app.get('route-summary').textContent, /16 \/ 16/);
+    assert.match(app.get('route-summary').textContent, /24 \/ 24/);
 });
 const backup = (visited = [], records = {}) => ({ format: 'guangzhou-metro-backup', version: 1, visited, records });
 
@@ -1166,7 +1170,7 @@ test('暂停站保留历史记录，不影响在营站点、线路完成和最�
     const app = await createApp({storage:{[VISITED]:JSON.stringify(ids.slice(0,-1))}}), g = app.get;
     assert.equal(app.station('机场南').id, 'line_3_02');
     assert.match(g('closest-line').textContent,/3号线.*还差 1 站/);
-    assert.equal(g('home-total').textContent,317);
+    assert.equal(g('home-total').textContent,335);
     await app.group(ids.at(-1)).click();
     assert.equal(g('complete-count').textContent, '1 / 19 条已完成');
     assert.ok(g('line-statistics').querySelector('.line-complete'));
@@ -1174,7 +1178,7 @@ test('暂停站保留历史记录，不影响在营站点、线路完成和最�
     await app.group('line_3_02').click();
     assert.ok(saved(app).includes('line_3_02'));
     assert.equal(g('home-visited').textContent,33);
-    assert.equal(g('home-remaining').textContent,284);
+    assert.equal(g('home-remaining').textContent,302);
     await app.single('line_3');
     assert.equal(g('completion-rate').textContent,'100%');
 });
@@ -1481,4 +1485,23 @@ test('更新说明安全渲染粗体、斜体、行内代码、引用和编号�
     assert.equal(box.scrollTop,0);
     assert.equal(box.children.length,1);
     assert.equal(box.querySelector('p').textContent,'查看更新日志了解详情。');
+});
+
+test('新线独立步行换乘可保存、导出、恢复，原站点记录不变', async () => {
+    const original = {date:'2024-01-01',note:'原有记录'};
+    const app = await createApp({storage:{[VISITED]:JSON.stringify(['line_5_08']),[RECORDS]:JSON.stringify({line_5_08:original})}}), g=app.get;
+    await planBatch(app,'淘金','建设六马路');
+    assert.match(g('itinerary').children[0].textContent,/0 站 · 站内步行/);
+    assert.equal(app.get('metro-map').querySelectorAll('.walk-connector').length,1);
+    g('trip-date').value='2026-12-30'; await g('save-trip').click();
+    const trip=JSON.parse(app.storage.getItem('guangzhouMetroTrips'))[0];
+    assert.deepEqual(trip.legs,[{line:'walk_transfer',ids:['line_5_08','jianshe_liumalu']}]);
+    assert.deepEqual(saved(app),['line_5_08']);
+    assert.deepEqual(JSON.parse(app.storage.getItem(RECORDS)).line_5_08,original);
+    await g('export-records').click(); const exported=JSON.parse(await app.blobs[0].text());
+    const other=await createApp(); await other.importBackup(exported);
+    const restored=await createApp({storage:Object.fromEntries(other.storage.values)});
+    assert.match(restored.get('trip-list').querySelector('p').textContent,/站内步行换乘.*淘金 → 建设六马路/);
+    assert.deepEqual(saved(restored),['line_5_08']);
+    assert.deepEqual(JSON.parse(restored.storage.getItem(RECORDS)).line_5_08,original);
 });
